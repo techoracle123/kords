@@ -113,6 +113,13 @@ Three bugs worth recording, because they are the ones that would have shipped si
   `min(6, cores-1)` for 4+ core devices and uses every core below that. Note that
   `headless:'shell'` Chromium **cannot** be cross-origin isolated (no site isolation),
   which is why the first threaded attempt silently stayed single-threaded.
+- **WebGPU inference speed** cannot be measured on this target for a second reason: the
+  WebGPU wasm cannot be deployed at all. It is a single 29.5 MB file — over Cloudflare
+  Pages' 25 MiB per-file limit — the loader hardcodes its filename so it cannot be
+  renamed, and substituting the 14.8 MB CPU build under that name crashes on load
+  (`Gf[(a >>> 0)] is not a function`). The bundle therefore ships the CPU build only, and
+  the app says `WASM` rather than advertising a GPU path it cannot run. Restoring WebGPU
+  needs a host without that file limit.
 - **FFmpeg.wasm fallback** for formats Chromium cannot decode natively **[untested]**.
   Chromium decoded both a WAV and a VP8/Opus WebM natively, so no test so far needs it.
 - **Native video decode** is now verified: a 376 KB WebM with VP8 video and Opus audio
@@ -157,7 +164,7 @@ ever makes are for **models and samples** (pinned by hash) and nothing else.
 
 | Limit | Value | Consequence |
 | --- | --- | --- |
-| File size | 25 MiB | The 143 MB model **cannot** be committed; it must be hosted externally and fetched, or re-split below 25 MiB per file if it must live on Pages. |
+| File size | 25 MiB | The 143 MB model **cannot** be committed, and ONNX Runtime's 29.5 MB WebGPU wasm is over the limit too. Both are split into parts and reassembled in the browser; the build now **fails** if any file exceeds the limit. |
 | Builds | 500/month (free) | Fine. |
 | Bandwidth | unlimited (free) | Fine, but 143 MB per first-time user is heavy — hence caching + hash pinning. |
 | Functions | 10 ms CPU | Unusable for DSP; confirms browser-only compute. |

@@ -45,10 +45,12 @@ bucket will serve it. Two deployment details matter:
    `Cross-Origin-Embedder-Policy: require-corp`. Those headers make the page cross-origin
    isolated, which is what allows SharedArrayBuffer and therefore multi-threaded WASM
    inference. Without them separation still works, single-threaded and roughly 1.7× slower.
-2. **The model bundle is split into six <25 MiB parts** (`frontend/out/models/`) to satisfy
-   Cloudflare Pages' per-file limit. The build assembles and splits them automatically; the
-   app fetches the parts in order, concatenates them, and verifies the result against a
-   pinned sha256 before running anything.
+2. **Two assets are split into <25 MiB parts**, because Cloudflare Pages rejects anything
+   larger: the 143 MB model bundle (`out/models/`, six parts) and ONNX Runtime's 29.5 MB
+   WebGPU wasm (`out/runtime/`, two parts). The build produces both and the browser
+   reassembles them — the model is verified against a pinned sha256 first. **`npm run
+   build:static` fails if any file in `out/` exceeds 25 MiB**, so this cannot regress
+   silently.
 
 The model weights are **not** in git (see `.gitignore`). To produce a deployable bundle you
 need the model file in `frontend/public/models/htdemucs_6s.pieces.bin`:
