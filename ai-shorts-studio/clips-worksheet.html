@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0b0f" />
+<title>Clip Worksheet — Video 01</title>
+<style>
+  :root{
+    --bg:#0b0b0f; --card:#16161f; --card2:#1d1d29; --ink:#f2f2f7; --dim:#9a9aae; --dim2:#6f6f85;
+    --lime:#c6f24e; --gold:#ffcf5c; --pink:#ff7a9c; --blue:#7cc4ff; --line:#26263a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#23233a 0,transparent 60%),var(--bg);
+    color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    line-height:1.55;font-size:16.5px;-webkit-font-smoothing:antialiased;padding:0 0 70px}
+  .wrap{max-width:720px;margin:0 auto;padding:0 18px}
+  header{padding:30px 0 10px}
+  .kicker{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--lime);font-weight:800}
+  h1{font-size:clamp(26px,7vw,36px);line-height:1.06;margin:10px 0 10px;letter-spacing:-.03em;font-weight:850}
+  .sub{color:var(--dim);font-size:15.5px;margin:0}
+  h2{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--lime);font-weight:800;margin:34px 0 6px}
+  h3{font-size:21px;line-height:1.2;margin:0 0 8px;letter-spacing:-.02em;font-weight:820}
+  p{color:#dcdce6;margin:8px 0}
+  .dim{color:var(--dim)}
+
+  .step{display:flex;gap:13px;background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--line);border-radius:16px;padding:15px;margin:10px 0}
+  .step .n{flex:0 0 28px;height:28px;border-radius:8px;background:#252536;color:var(--lime);
+    display:grid;place-items:center;font-weight:850;font-size:13.5px;border:1px solid var(--line)}
+  .step b{display:block;font-size:16px;margin-bottom:2px}
+  .step p{margin:0;font-size:14.5px;color:var(--dim)}
+  .step p + p{margin-top:6px}
+
+  .shot{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+    border-radius:18px;padding:15px;margin:14px 0}
+  .shot .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+  .shot .head b{font-size:17px;letter-spacing:-.01em}
+  .tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    padding:4px 8px;border-radius:6px;background:rgba(255,207,92,.14);color:var(--gold);white-space:nowrap}
+  .tag.easy{background:rgba(198,242,78,.14);color:var(--lime)}
+  .tag.hard{background:rgba(255,122,156,.14);color:var(--pink)}
+  .shotimg{width:100%;max-width:230px;border-radius:12px;border:1px solid var(--line);display:block;margin:0 auto 12px;background:#000}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .meta span{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;
+    border:1px solid var(--line);color:var(--dim);background:#12121b}
+  pre{margin:0;padding:13px;background:#0d0d14;border:1px solid var(--line);border-radius:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;
+    white-space:pre-wrap;word-break:break-word;color:#d8d8e6}
+  .copy{font:inherit;font-size:12px;font-weight:800;background:var(--lime);color:#0b0b0f;border:0;
+    padding:7px 13px;border-radius:8px;cursor:pointer;margin-bottom:8px}
+  .copy.done{background:#3ddc84}
+  .line{margin-top:10px;font-size:13.5px;color:var(--dim)}
+  .line b{color:#e9e9f2}
+  .reject{margin-top:10px;font-size:13px;color:#e5c9d2;background:rgba(255,122,156,.08);
+    border:1px solid rgba(255,122,156,.22);border-radius:10px;padding:10px 12px}
+  .reject b{color:#ffb3c6}
+
+  .check{list-style:none;padding:0;margin:10px 0 0}
+  .check li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .check li:last-child{border:0}
+  .check .box{flex:0 0 18px;height:18px;border:2px solid var(--line);border-radius:5px;margin-top:3px}
+
+  .warn{background:linear-gradient(180deg,rgba(255,207,92,.10),rgba(255,207,92,.02));
+    border:1px solid rgba(255,207,92,.26);border-radius:16px;padding:15px;margin:14px 0}
+  .warn b{color:var(--gold)}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+  td,th{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2)}
+  td:first-child{color:#eaeaf2;font-weight:700;white-space:nowrap}
+  footer{padding:34px 0 6px;color:var(--dim2);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Video 01 · 4 clips · ~20 minutes</div>
+  <h1>Clip worksheet:<br>“Maybe if…”</h1>
+  <p class="sub">Four stills, already consistent. Your job is only to make each one <b>move</b>. Everything after that — cutting, captions, voices, grade — is done here.</p>
+</header>
+
+<h2>Read this once</h2>
+<div class="warn">
+  <p style="margin:0 0 8px"><b>The one rule that saves your credits:</b> you get 50 free credits a day and each 8-second clip costs 10. That's <b>4 clips + 1 retry</b>. So you generate in the order below — hardest shot first — and you only ever animate a still you have already looked at and approved.</p>
+  <p style="margin:0;font-size:14px;color:#e8dcc0"><b>Always pick 8 seconds.</b> 4s, 6s and 8s all cost the same 10 credits. Generate 8s and let the edit cut it to the good 4 seconds.</p>
+</div>
+
+<h2>The walkthrough</h2>
+
+<div class="step"><div class="n">0</div><div>
+  <b>Set the tab up before you generate anything</b>
+  <p>Open your video tab. Set: <b>image-to-video</b> · <b>9:16 vertical</b> · <b>8 seconds</b> · lowest-cost model (Veo 3.1 Lite = 10 credits) · <b>no audio</b>.</p>
+  <p>Audio off on purpose: the four voice lines are already recorded here. You'd be paying credits to make a robot mumble over your own dialogue.</p>
+</div></div>
+
+<div class="step"><div class="n">1</div><div>
+  <b>Save the four stills to your phone</b>
+  <p>Tap each image in the cards below → long-press → save. They're 9:16, so no cropping.</p>
+</div></div>
+
+<div class="step"><div class="n">2</div><div>
+  <b>Generate in this order: ③ → ② → ④ → ①</b>
+  <p>Shot ③ is the only frame with two characters and a gesture — it's the one most likely to fail, so it gets your first attempt and your spare credit. The close-ups almost always land.</p>
+</div></div>
+
+<div class="step"><div class="n">3</div><div>
+  <b>Upload the still, paste the prompt, generate</b>
+  <p>One action per clip. If your tab has a "motion strength" or "creativity" slider, keep it <b>low</b> — low motion is what keeps the face.</p>
+</div></div>
+
+<div class="step"><div class="n">4</div><div>
+  <b>Judge it in 3 seconds, not 3 minutes</b>
+  <p>Watch once. Face still your character? Background not swimming? No extra hands? Keep it. Anything else — that's your retry. Don't talk yourself into a broken clip; it will ruin the cut.</p>
+</div></div>
+
+<div class="step"><div class="n">5</div><div>
+  <b>Attach all four clips back in this chat</b>
+  <p>That's it. I cut them to the beat, add the captions and the two voices, grade it, and hand you the finished 1080×1920 MP4.</p>
+</div></div>
+
+<h2>Shot ③ — generate this first</h2>
+<div class="shot">
+  <div class="head"><b>Wide two-shot · he's explaining</b><span class="tag hard">riskiest</span></div>
+  <a href="demo/shots/shot-3.png" target="_blank"><img class="shotimg" src="demo/shots/shot-3.png" alt="Wide two-shot still" /></a>
+  <div class="meta"><span>first frame: shot-3.png</span><span>8 s</span><span>9:16</span><span>slow push-in</span></div>
+  <button class="copy" data-copy="p3">Copy prompt</button>
+  <pre id="p3">Animate this exact frame. Keep both characters' faces, hair, outfits and skin tones identical — no morphing, no restyling, no new people.
+
+MOTION: he gestures with his open palm as he talks, small and natural; she shifts her weight, glances at him, then away. One gesture only.
+CAMERA: very slow push-in, about 5%.
+ENVIRONMENT: leaves stirring gently, warm light shifting through the trees.
+MOOD: a nervous, honest moment.
+
+Subtle and realistic. No cuts, no zoom-out, no camera spin, no added characters, no text. 8 seconds.</pre>
+  <p class="line"><b>He says (already recorded):</b> “Okay. I've been trying to say this for three weeks.”</p>
+  <div class="reject"><b>Reject if:</b> the two characters blend into each other, an outfit changes colour, a third person appears, or either face loses its shape.</div>
+</div>
+
+<h2>Shot ②</h2>
+<div class="shot">
+  <div class="head"><b>Her · phone · smirk</b><span class="tag">medium</span></div>
+  <a href="demo/shots/shot-2.png" target="_blank"><img class="shotimg" src="demo/shots/shot-2.png" alt="Her with phone still" /></a>
+  <div class="meta"><span>first frame: shot-2.png</span><span>8 s</span><span>9:16</span><span>slow drift</span></div>
+  <button class="copy" data-copy="p2">Copy prompt</button>
+  <pre id="p2">Animate this exact frame. Keep her face, hair, outfit and skin tone identical — no morphing, no restyling.
+
+MOTION: she glances up from the phone screen toward him, one eyebrow lifting into a small smirk, then her eyes drop back to the screen. Small head movement only.
+CAMERA: slow horizontal drift, about 3%.
+ENVIRONMENT: soft leaves moving behind her, warm bokeh shimmering.
+MOOD: amused, teasing.
+
+Subtle and realistic. No cuts, no zoom-out, no camera spin, no new people, no text. 8 seconds.</pre>
+  <p class="line"><b>She says (already recorded):</b> “Maybe if you weren't checking your phone every four seconds.”</p>
+  <div class="reject"><b>Reject if:</b> the phone bends or changes shape, her fingers fuse, her hair length changes, or she turns into a different face.</div>
+</div>
+
+<h2>Shot ④</h2>
+<div class="shot">
+  <div class="head"><b>Her · laughing</b><span class="tag easy">easy</span></div>
+  <a href="demo/shots/shot-4.png" target="_blank"><img class="shotimg" src="demo/shots/shot-4.png" alt="Her laughing still" /></a>
+  <div class="meta"><span>first frame: shot-4.png</span><span>8 s</span><span>9:16</span><span>slow push-in</span></div>
+  <button class="copy" data-copy="p4">Copy prompt</button>
+  <pre id="p4">Animate this exact frame. Keep her face, hair, outfit and skin tone identical — no morphing, no restyling.
+
+MOTION: she breaks into a real laugh — eyes brighten, head tilts slightly back, the hand at her mouth lowers a little. Natural laugh, not a grin.
+CAMERA: slow push-in, about 6%.
+ENVIRONMENT: warm light flickering through leaves behind her.
+MOOD: delighted, caught off guard.
+
+Subtle and realistic. No cuts, no zoom-out, no camera spin, no new people, no text. 8 seconds.</pre>
+  <p class="line"><b>She says (already recorded):</b> “Go on, then. I'm listening.”</p>
+  <div class="reject"><b>Reject if:</b> the laugh turns into a scream-like open mouth, teeth melt, or the hand near her mouth becomes a second face.</div>
+</div>
+
+<h2>Shot ①</h2>
+<div class="shot">
+  <div class="head"><b>His close-up · nervous</b><span class="tag easy">easy</span></div>
+  <a href="demo/shots/shot-1.png" target="_blank"><img class="shotimg" src="demo/shots/shot-1.png" alt="His close-up still" /></a>
+  <div class="meta"><span>first frame: shot-1.png</span><span>8 s</span><span>9:16</span><span>slow push-in</span></div>
+  <button class="copy" data-copy="p1">Copy prompt</button>
+  <pre id="p1">Animate this exact frame. Keep his face, hair, outfit and skin tone identical — no morphing, no restyling.
+
+MOTION: he blinks twice, his eyes flick down and back up, his lips part slightly as if to speak, and he swallows. One nervous beat.
+CAMERA: slow push-in, about 6%.
+ENVIRONMENT: soft leaves moving behind him, bokeh drifting.
+MOOD: nervous, hopeful, a little awkward.
+
+Subtle and realistic. No cuts, no zoom-out, no camera spin, no new people, no text. 8 seconds.</pre>
+  <p class="line"><b>He says (already recorded):</b> “That's not… okay. That's fair.”</p>
+  <div class="reject"><b>Reject if:</b> the eyes cross or drift apart, the mouth deforms, or the head turns more than a few degrees.</div>
+</div>
+
+<h2>If your tab isn't Veo</h2>
+<table>
+  <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>5 s max</td><td>Take 5 s. Tell me and I'll re-time the edit — nothing else changes.</td></tr>
+    <tr><td>Has a “reference image” box</td><td>Also upload <code>assets/character-sheet.png</code> alongside the still.</td></tr>
+    <tr><td>Text-to-video only</td><td>Paste the style lock + the still's scene description instead of the frame. Expect worse consistency — that's why image-to-video wins.</td></tr>
+    <tr><td>Has audio / lip-sync</td><td>Leave it off. You already have the real voices.</td></tr>
+    <tr><td>Watermark</td><td>Fine for now. It sits in the corner; captions and grade hide most of it.</td></tr>
+  </tbody>
+</table>
+
+<h2>Before you generate — 30 second check</h2>
+<div class="shot" style="padding:16px">
+  <ul class="check">
+    <li><span class="box"></span><span>Image-to-video mode, 9:16, 8 seconds, cheapest model, audio off</span></li>
+    <li><span class="box"></span><span>Four stills saved to phone, uncropped</span></li>
+    <li><span class="box"></span><span>Generating shot ③ first, then ②, ④, ①</span></li>
+    <li><span class="box"></span><span>One prompt per clip — no editing the prompt mid-way, no stacking actions</span></li>
+    <li><span class="box"></span><span>Keeping the 5th credit for a retry, not a bonus clip</span></li>
+    <li><span class="box"></span><span>All four clips attached back in the chat when done</span></li>
+  </ul>
+</div>
+
+<footer>
+  <p>Stills, voices and the assembler are ready on the other side. You only have to make them move.</p>
+</footer>
+</div>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var el=document.getElementById(btn.dataset.copy); if(!el) return;
+      var text=el.innerText;
+      function ok(){btn.textContent='Copied ✓';btn.classList.add('done');
+        setTimeout(function(){btn.textContent='Copy prompt';btn.classList.remove('done');},1600);}
+      function fb(){var ta=document.createElement('textarea');ta.value=text;
+        ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);
+        ta.focus();ta.select();try{document.execCommand('copy');ok();}catch(e){btn.textContent='Select manually';}
+        document.body.removeChild(ta);}
+      if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(ok).catch(fb);}else{fb();}
+    });
+  });
+</script>
+</body>
+</html>
