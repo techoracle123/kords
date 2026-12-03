@@ -32,7 +32,7 @@ interface RunResult {
 export function SeparationPoC() {
   const [caps, setCaps] = useState<Capabilities | null>(null);
   const [preparing, setPreparing] = useState(false);
-  const [ready, setReady] = useState<{ backend: string; pieces: number } | null>(null);
+  const [ready, setReady] = useState<{ backend: string; pieces: number; detail?: string } | null>(null);
   const [progress, setProgress] = useState<SeparationProgress | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -186,7 +186,7 @@ export function SeparationPoC() {
         ) : (
           <p className="text-sm text-paper-muted">
             Verified and cached · {ready.pieces} graph pieces · backend{" "}
-            <span className="text-accent-bright">{ready.backend}</span>
+            <span className="text-accent-bright">{ready.detail ?? ready.backend}</span>
           </p>
         )}
         {progress?.downloadTotal ? (

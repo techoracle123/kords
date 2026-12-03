@@ -81,7 +81,9 @@ export async function detectCapabilities(): Promise<Capabilities> {
   let blockedReason: string | null = null;
   if (!simd) blockedReason = "This browser lacks WebAssembly SIMD, required for separation.";
   else if (!sharedMemory)
-    blockedReason = "Threaded WebAssembly is unavailable. Serve the app with COOP/COEP headers.";
+    blockedReason =
+      "Threaded WebAssembly is unavailable because the page is not cross-origin isolated " +
+      "(COOP/COEP). Separation can still run, but single-threaded it is about 1.7x slower.";
 
   return { webgpu, simd, threads, sharedMemory, storageQuotaMb, backend, blockedReason };
 }
@@ -107,7 +109,7 @@ export class SeparationClient {
   private rejectReady: ((err: Error) => void) | null = null;
   private resolveJob: ((stems: Record<string, StemAudio>) => void) | null = null;
   private rejectJob: ((err: Error) => void) | null = null;
-  private readyInfo: { backend: string; pieces: number } | null = null;
+  private readyInfo: { backend: string; pieces: number; detail?: string } | null = null;
   modelId = "htdemucs-6s-pieces";
 
   get model() {
@@ -122,7 +124,7 @@ export class SeparationClient {
   async prepare(
     onDownload?: (loaded: number, total: number) => void,
     onProgress?: (p: SeparationProgress) => void
-  ): Promise<{ backend: string; pieces: number }> {
+  ): Promise<{ backend: string; pieces: number; detail?: string }> {
     if (this.readyInfo) return this.readyInfo;
     this.downloadProgress = onDownload ?? null;
     this.progress = onProgress ?? null;
@@ -171,7 +173,7 @@ export class SeparationClient {
           done: 1,
           total: 1,
         });
-        this.readyInfo = { backend: msg.backend, pieces: msg.pieces };
+        this.readyInfo = { backend: msg.backend, pieces: msg.pieces, detail: msg.detail };
         this.resolveReady?.();
         this.resolveReady = null;
         break;

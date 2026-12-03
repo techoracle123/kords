@@ -45,7 +45,7 @@ type InMessage =
 type OutMessage =
   | { type: "download-progress"; loaded: number; total: number }
   | { type: "hashed"; ok: boolean }
-  | { type: "ready"; backend: string; pieces: number }
+  | { type: "ready"; backend: string; pieces: number; detail?: string }
   | { type: "progress"; jobId: string; done: number; total: number; stage: string }
   | {
       type: "result";
@@ -60,6 +60,7 @@ const post = (msg: OutMessage, transfer?: Transferable[]) =>
 let bundle: ParsedBundle | null = null;
 let currentModel: ModelSource | null = null;
 let cancelled = false;
+let preferredProvider: "webgpu" | "wasm" = "wasm";
 const sessionCache = new Map<number, ort.InferenceSession>();
 
 // ------------------------------------------------------------------ download
@@ -118,18 +119,33 @@ async function loadModel(modelId: string) {
   bundle = parseBundle(bytes);
   currentModel = model;
 
-  // Pick the fastest available backend and say exactly which one.
+  // Cross-origin isolation is what makes SharedArrayBuffer (and therefore multi-threaded
+  // WASM) legal. Without it numThreads must stay at 1 or the backend fails to initialise.
+  const isolated =
+    typeof crossOriginIsolated !== "undefined" ? crossOriginIsolated : typeof SharedArrayBuffer !== "undefined";
+  // Reserve one core for the UI only when there are cores to spare: on a 2-core device
+  // subtracting one would silently drop us to single-threaded WASM (measured 1.7x slower).
+  const cores = navigator.hardwareConcurrency || 1;
+  const threads = cores <= 2 ? cores : Math.min(6, cores - 1);
+  ort.env.wasm.numThreads = isolated ? threads : 1;
+  ort.env.wasm.simd = true;
+
   let backend = "wasm";
+  let detail = `wasm · ${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads > 1 ? "s" : ""}`;
   try {
     if (typeof navigator !== "undefined" && "gpu" in navigator) {
-      const adapter = await (navigator as unknown as { gpu: { requestAdapter(): Promise<unknown> } }).gpu.requestAdapter();
-      if (adapter) backend = "webgpu";
+      const adapter = await (navigator as unknown as { gpu: { requestAdapter(): Promise<unknown> } })
+        .gpu.requestAdapter();
+      if (adapter) {
+        backend = "webgpu";
+        preferredProvider = "webgpu";
+        detail = "webgpu";
+      }
     }
   } catch {
     backend = "wasm";
   }
-  ort.env.wasm.numThreads = Math.min(4, Math.max(1, navigator.hardwareConcurrency - 1));
-  post({ type: "ready", backend, pieces: bundle.header.pieces.length });
+  post({ type: "ready", backend, pieces: bundle.header.pieces.length, detail });
 }
 
 // --------------------------------------------------------------- inference
@@ -143,10 +159,26 @@ async function runPiece(index: number, cache: Map<string, ort.Tensor>): Promise<
 
   let session = sessionCache.get(index);
   if (!session) {
-    session = await ort.InferenceSession.create(pieceBytes(bundle!, index), {
-      executionProviders: ["wasm"],
-      graphOptimizationLevel: "all",
-    });
+    const bytes = pieceBytes(bundle!, index);
+    const options = { graphOptimizationLevel: "all" as const };
+    // Prefer the fastest provider available, but never let a broken GPU stack stop the
+    // job: fall back to WASM and remember the decision for the rest of this session.
+    if (preferredProvider === "webgpu") {
+      try {
+        session = await ort.InferenceSession.create(bytes, {
+          ...options,
+          executionProviders: ["webgpu"],
+        });
+      } catch {
+        preferredProvider = "wasm";
+      }
+    }
+    if (!session) {
+      session = await ort.InferenceSession.create(bytes, {
+        ...options,
+        executionProviders: ["wasm"],
+      });
+    }
     sessionCache.set(index, session);
   }
 

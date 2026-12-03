@@ -1,10 +1,26 @@
-# Cloudflare Pages security headers for the Soundbirdy static build.
+# Cloudflare Pages headers for the Soundbirdy static build.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
-  Permissions-Policy: microphone=(self), autoplay=(self)
+  Permissions-Policy: microphone=(self), autoplay=(self), midi=(self)
+
+  # Cross-origin isolation: required for SharedArrayBuffer, which lets ONNX Runtime
+  # Web run its WASM kernels on multiple threads. Measured effect on this machine:
+  # 1 thread 26.96 s vs 2 threads 15.96 s for one 7.8 s window.
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: cross-origin
 
 # Hashed build assets are immutable.
 /_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Model weights and the sample library never change for a pinned version.
+/models/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: "*"
+/piano/samples/*
+  Cache-Control: public, max-age=31536000, immutable
+/ort/*
   Cache-Control: public, max-age=31536000, immutable

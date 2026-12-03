@@ -59,7 +59,8 @@ The two items that were genuinely risky are both now proven. The rest is porting
 - Contract recovered from the graph: input `[1, 2, 343980]` (7.8 s stereo), spectrogram
   `[2, 2048, 337, 2]`, output `[1, 6, 2, N]`. **[measured]**
 - End-to-end run on an 8.0 s test mix, Chromium headless, **2 cores, no WebGPU**:
-  - inference **54.05 s**, real-time factor **6.76×**, **13 MB** peak JS heap **[measured]**
+  - inference **54.05 s** single-threaded, real-time factor **6.76×**, **13 MB** peak heap
+    **[measured]**; **46.52 s / 5.82×** with 2 threads **[measured]**
   - four stems produced; energy conservation **91%** of the input (correct — the model's
     residual is not distributed into stems) **[measured]**
   - bass stem RMS 0.254 vs vocals 0.0009, matching the synthetic input **[measured]**
@@ -71,14 +72,18 @@ rather than hidden behind a spinner.
 
 ### 2.3 What is still not verified
 
-- **WebGPU inference speed.** WebGPU is present but only backed by a software adapter in
-  this sandbox, so no speedup could be measured. The piece bundle was exported for the
-  WASM backend; GPU speedup on real hardware is **[untested]**.
+- **WebGPU inference speed.** WebGPU is present but only backed by a software (SwiftShader)
+  adapter here, so no speedup could be measured. Every piece falls back to WASM when the
+  WebGPU session fails, which was exercised. GPU speedup on real hardware is **[untested]**..
 - **Long-track stability.** Only 8 s was run end-to-end. The windowed design keeps memory
   flat by construction, but this needs a 3–5 minute run on real hardware **[untested]**.
-- **Threaded WASM.** The static server here does not send COOP/COEP, so ORT ran single
-  threaded. Cloudflare Pages `_headers` already sets both; multi-thread speedup on Pages is
-  **[untested]** pending deployment.
+- **Threaded WASM.** Confirmed working once the page is cross-origin isolated. In
+  isolation with **2 threads** the same 8 s job took **46.52 s** (RTF **5.82×**, 11 MB
+  heap) versus **54.05 s** single-threaded. Two cores is the minimum this can be tested on
+  here, so this understates the gain on real machines; the thread count now scales as
+  `min(6, cores-1)` for 4+ core devices and uses every core below that. Note that
+  `headless:'shell'` Chromium **cannot** be cross-origin isolated (no site isolation),
+  which is why the first threaded attempt silently stayed single-threaded.
 - **FFmpeg.wasm fallback** for formats Chromium cannot decode natively **[untested]**.
 
 ---
