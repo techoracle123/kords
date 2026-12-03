@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0b0f" />
+<title>The Free Pixar-Short Factory</title>
+<style>
+  :root{
+    --bg:#0b0b0f; --bg2:#111119; --card:#16161f; --card2:#1d1d29;
+    --ink:#f2f2f7; --dim:#9a9aae; --dim2:#6f6f85;
+    --lime:#c6f24e; --gold:#ffcf5c; --pink:#ff7a9c; --blue:#7cc4ff;
+    --line:#26263a;
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:
+      radial-gradient(1100px 600px at 80% -10%, #23233a 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 20%, #1c2a22 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.55; font-size:16.5px; -webkit-font-smoothing:antialiased;
+    padding-bottom:80px;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 18px}
+  header{padding:34px 0 18px}
+  .kicker{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--lime);font-weight:800}
+  h1{font-size:clamp(28px,7.6vw,42px);line-height:1.05;margin:10px 0 12px;letter-spacing:-.03em;font-weight:850}
+  h1 em{font-style:normal;background:linear-gradient(92deg,var(--lime),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--dim);font-size:16px;margin:0 0 18px;max-width:34em}
+  .badges{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px}
+  .badge{font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--dim);background:#14141d}
+
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,11,15,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin:14px 0 0}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 18px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips a{flex:0 0 auto;font-size:13px;font-weight:700;text-decoration:none;color:var(--dim);border:1px solid var(--line);padding:7px 13px;border-radius:999px;background:#12121b}
+  .chips a:active{background:var(--lime);color:#0b0b0f;border-color:var(--lime)}
+
+  section{padding:30px 0 6px}
+  h2{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--lime);font-weight:800;margin:0 0 6px}
+  h3{font-size:23px;line-height:1.15;letter-spacing:-.02em;margin:0 0 10px;font-weight:820}
+  p{color:#dcdce6}
+  p.dim{color:var(--dim)}
+  .lead{font-size:17px}
+  .rule{height:1px;background:linear-gradient(90deg,var(--line),transparent);margin:34px 0 0}
+
+  .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:12px 0}
+  .card.tight{padding:14px}
+  .row{display:flex;gap:12px;align-items:flex-start}
+  .num{flex:0 0 30px;height:30px;border-radius:9px;background:#242434;color:var(--lime);display:grid;place-items:center;font-weight:850;font-size:14px;border:1px solid var(--line)}
+  .card h4{margin:0 0 4px;font-size:16.5px;font-weight:780;letter-spacing:-.01em}
+  .card p{margin:0;font-size:14.5px;color:var(--dim)}
+  .pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:6px;margin-left:6px;vertical-align:1px}
+  .pill.free{background:rgba(198,242,78,.14);color:var(--lime)}
+  .pill.warn{background:rgba(255,122,156,.14);color:var(--pink)}
+  .pill.info{background:rgba(124,196,255,.14);color:var(--blue)}
+  .pill.gold{background:rgba(255,207,92,.14);color:var(--gold)}
+
+  .stack{display:grid;gap:10px}
+  .tool{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+  .tool .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .tool b{font-size:16px;letter-spacing:-.01em}
+  .tool .q{font-size:12px;color:var(--lime);font-weight:750;white-space:nowrap}
+  .tool p{margin:6px 0 0;font-size:14px;color:var(--dim)}
+  .tool .why{color:#e6e6ef;font-size:14px}
+
+  .prompt{position:relative;background:#0d0d14;border:1px solid var(--line);border-radius:14px;margin:10px 0 16px;overflow:hidden}
+  .prompt .bar{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:#12121c;border-bottom:1px solid var(--line)}
+  .prompt .bar span{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+  .copy{font:inherit;font-size:12px;font-weight:800;background:var(--lime);color:#0b0b0f;border:0;padding:6px 12px;border-radius:8px;cursor:pointer}
+  .copy:active{transform:scale(.96)}
+  .copy.done{background:#3ddc84}
+  pre{margin:0;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.62;white-space:pre-wrap;word-break:break-word;color:#d8d8e6}
+  pre .k{color:var(--lime)}
+  pre .v{color:var(--gold)}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 4px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);font-weight:800}
+  td:first-child{font-weight:700;color:#eaeaf2;white-space:nowrap}
+
+  ul.clean{list-style:none;padding:0;margin:8px 0}
+  ul.clean li{position:relative;padding-left:24px;margin:9px 0;font-size:15px;color:#dedee8}
+  ul.clean li::before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:2px;background:var(--lime)}
+  ul.clean li b{color:#fff}
+
+  .warnbox{background:linear-gradient(180deg,rgba(255,122,156,.10),rgba(255,122,156,.03));border:1px solid rgba(255,122,156,.26);border-radius:var(--r);padding:16px}
+  .warnbox h4{margin:0 0 6px;font-size:16px;color:#ffd9e2}
+  .warnbox p{margin:0;font-size:14.5px;color:#e5c9d2}
+
+  figure{margin:14px 0 0}
+  figure img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+  figcaption{font-size:12.5px;color:var(--dim2);margin-top:8px;text-align:center}
+
+  .calc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .calc label{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:800;margin-bottom:8px}
+  .calc input[type=range]{width:100%;accent-color:var(--lime)}
+  .stat{display:flex;gap:10px;margin-top:14px}
+  .stat div{flex:1;background:#12121b;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:24px;color:var(--lime);letter-spacing:-.02em}
+  .stat span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+
+  footer{padding:36px 0 10px;color:var(--dim2);font-size:12.5px;text-align:center}
+  a{color:var(--blue)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <div class="kicker">Free stack · phone only · December 2026</div>
+  <h1>The <em>Pixar-short</em> factory</h1>
+  <p class="sub">How those 3D animated couple videos get made — and how to build your own on a phone, for $0, without Blender, and post them every single day.</p>
+  <div class="badges">
+    <span class="badge">No credit card</span>
+    <span class="badge">5 free clips / day</span>
+    <span class="badge">Android friendly</span>
+    <span class="badge">Works in Nigeria</span>
+  </div>
+</header>
+
+<nav>
+  <div class="chips">
+    <a href="#stack">Stack</a>
+    <a href="#consistency">Consistency</a>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#prompts">Prompts</a>
+    <a href="#hooks">Hooks</a>
+    <a href="#batch">Batching</a>
+    <a href="#truth">Reality check</a>
+    <a href="#fix">Fixes</a>
+  </div>
+</nav>
+
+<!-- ============ THE SHORT ANSWER ============ -->
+<section>
+  <h2>The short answer</h2>
+  <h3>Nobody is hand-animating these. It's 3 tools.</h3>
+  <p class="lead">A still image is generated in a Pixar style → that image is animated into a clip → the clips are cut together in a free editor with captions and trending audio. The whole video is 4–6 clips of 6–8 seconds. That's it. The "skill" is the <b>system that keeps the characters identical</b>, not the animation.</p>
+  <p class="dim">Your one genuinely free, no-credits engine right now is <b>Google Flow</b>: 50 credits a day, refilled daily, no card — one 8-second Veo 3.1 Lite clip costs 10, so that's <b>5 clips a day, every day, forever</b>. It also makes the images, in the same app, on your phone. Nigeria is on Google's supported list.</p>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ STACK ============ -->
+<section id="stack">
+  <h2>01 — Your stack</h2>
+  <h3>Four free things. Nothing else.</h3>
+  <p class="dim">Free limits change often — these are the December 2026 numbers. If a number looks different in your app, trust the app, not this page.</p>
+
+  <div class="stack">
+    <div class="tool">
+      <div class="top"><b>Google Flow</b><span class="q">50 credits/day</span></div>
+      <p class="why">The engine. Makes the character images <i>and</i> animates them into video, with sound. Android app + web. Free &amp; cardless.</p>
+      <p><b>Free daily:</b> 5 × 8-second Veo 3.1 Lite clips at 720p (or several 4–6s clips). <b>Watch out:</b> credits do not roll over — use them or lose them. Video generation can pause for non-subscribers around 2–5 PM UTC (3–6 PM in Kano), so generate in the morning or at night.</p>
+    </div>
+
+    <div class="tool">
+      <div class="top"><b>Gemini app</b><span class="q">free, compute-limited</span></div>
+      <p class="why">Backup image lab — same Nano Banana engine, better at holding a face across many images. Free tier refreshes every 5 hours.</p>
+      <p>Use it when Flow's image tool drifts on a character's face, or to build your reference sheet. Free downloads are 1K, which is plenty for 720p video.</p>
+    </div>
+
+    <div class="tool">
+      <div class="top"><b>CapCut</b><span class="q">free</span></div>
+      <p class="why">Where the video actually happens: captions, beat cuts, trending audio, punch-in zooms.</p>
+      <p>Exports at 1080p free. The auto-caption style built in is already the look everyone uses — don't over-design it.</p>
+    </div>
+
+    <div class="tool">
+      <div class="top"><b>Meta AI (Vibes)</b><span class="q">no credits at all</span></div>
+      <p class="why">The emergency tap. Free in the Meta AI app, no credits to count — you upload a still and hit <b>Animate</b>.</p>
+      <p>No published limit, but quality is lower and clips top out around 10 seconds. Perfect for "I've used my 5 Flow clips and this one shot still needs motion."</p>
+    </div>
+
+    <div class="tool">
+      <div class="top"><b>PixVerse</b><span class="q">30 credits/day</span></div>
+      <p class="why">Second emergency tap. Image-to-video, ~1 short clip a day free, watermarked and 540p.</p>
+      <p>Only worth it if Flow is blocked for you that day. Same idea: upload the still, prompt the motion.</p>
+    </div>
+  </div>
+
+  <div class="card tight">
+    <p style="color:#e6e6ef;font-size:14.5px"><b style="color:var(--lime)">Skip these:</b> Kling's free grant has collapsed, Hailuo is a 3-day one-time trial, Pika/Luma/Grok have no usable free video, Sora is gone. Don't build a workflow on any of them.</p>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ CONSISTENCY ============ -->
+<section id="consistency">
+  <h2>02 — Consistency</h2>
+  <h3>This is the entire secret. Three locks.</h3>
+  <p class="lead">Anyone can generate one cute clip. The accounts you're seeing have characters you recognise in the first 0.5 seconds — because nothing about them is ever re-decided. Write it down once, reuse it forever.</p>
+
+  <div class="card">
+    <div class="row"><div class="num">1</div><div>
+      <h4>The Look Lock</h4>
+      <p>One reference image of your two characters, side by side, front-facing — saved in Flow's <b>Ingredients</b> (its reference-image shelf). Every video starts by attaching that image. Never generate a character from a text description alone after day one.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">2</div><div>
+      <h4>The Style Lock</h4>
+      <p>A ~45-word block of text you paste <i>in front of</i> every single prompt, unchanged, forever. Same words → same render → same "show". This is what makes 40 videos look like one series instead of 40 experiments.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">3</div><div>
+      <h4>The Format Lock</h4>
+      <p>Fixed frame: 9:16, waist-up two-shot, warm golden-hour park, bold one-line text at the top, 4–6 shots, 20–30 seconds, same audio style. Viewers should know it's you with the sound off.</p>
+    </div></div>
+  </div>
+
+  <figure>
+    <img src="assets/character-sheet.png" alt="Example character reference sheet: two stylised 3D animated characters on a neutral background" loading="lazy" />
+    <figcaption>What your Look Lock should look like: both characters, front-on, flat even light, no scene behind them. Flat light = the AI can copy the face reliably. Dramatic light = it guesses.</figcaption>
+  </figure>
+
+  <div class="card">
+    <h4>The one trick that fixes 80% of drift</h4>
+    <p>Don't go text → video. Go <b>reference image → still frame → animated clip</b>. Generate (or reuse) the exact still for each shot, look at it, then animate <i>that</i> still. If the still is right, the motion is nearly free. If the still is wrong, you've wasted 10 credits on a morphing monster.</p>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ PIPELINE ============ -->
+<section id="pipeline">
+  <h2>03 — The pipeline</h2>
+  <h3>One video, start to posted: ~45 minutes</h3>
+
+  <div class="card">
+    <div class="row"><div class="num">1</div><div>
+      <h4>Write the punchline first <span class="pill gold">5 min</span></h4>
+      <p>Every one of these videos is <b>one joke or one emotional hit</b>, 2 lines of dialogue max. If you can't say it in one sentence, it's two videos. Write the last line first, then work backwards.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">2</div><div>
+      <h4>Build the character sheet once <span class="pill info">once ever</span></h4>
+      <p>Generate both characters on a plain background, save the image, and keep it in Ingredients forever. Add a written bible (20 words per character) so you can re-generate if you ever lose it.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">3</div><div>
+      <h4>Break it into 4–6 shots <span class="pill gold">5 min</span></h4>
+      <p>Shot = one camera angle + one action. Standard shape: hook close-up → reaction → wide two-shot → the line → reaction/payoff. One action per shot. AI video cannot handle "she walks in, sits down, then laughs" — that's three shots.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">4</div><div>
+      <h4>Make the stills <span class="pill gold">10 min</span> <span class="pill free">free / images</span></h4>
+      <p>In Flow, attach the character sheet and prompt each shot as an image. Reject fast: face wrong → redo. Face right → keep. Images cost a fraction of a video clip, so this is where you spend your patience.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">5</div><div>
+      <h4>Animate each still <span class="pill warn">10 credits each</span></h4>
+      <p>Image-to-video, 6–8 seconds, one small motion per clip. You get 5 of these a day — so this step is your real budget. Never animate a face you don't like.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">6</div><div>
+      <h4>Cut it in CapCut <span class="pill gold">10 min</span></h4>
+      <p>Hard cuts, no slow fades. Trim each clip to its best 2–3 seconds — AI clips always have a weak first and last half-second, cut both. Caption one line per shot, large, high on screen. Trending audio at ~15% under the dialogue.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">7</div><div>
+      <h4>Loop the last frame into the first</h4>
+      <p>The genre trick: end on a freeze or a stare that matches your opening frame, so the Reel loops invisibly and the watch-time doubles. Free retention.</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><div class="num">8</div><div>
+      <h4>Post, then reuse the stills <span class="pill info">forever</span></h4>
+      <p>Save every approved still to a folder named <code>locked-shots</code>. Shot 3 of today's video is shot 1 of next week's. After a month you'll have a library and your production time halves.</p>
+    </div></div>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ PROMPTS ============ -->
+<section id="prompts">
+  <h2>04 — Copy-paste prompt pack</h2>
+  <h3>Tap to copy. Change only the brackets.</h3>
+  <p class="dim">Rule: <b>[BRACKETS]</b> are the only things you edit. Everything outside them is the Style Lock — leave it word-for-word identical or your series starts to drift.</p>
+
+  <div class="prompt">
+    <div class="bar"><span>1 · Style Lock (paste first, always)</span><button class="copy" data-copy="stylelock">Copy</button></div>
+    <pre id="stylelock">3D animated feature-film still, Pixar-style: stylised character design with oversized expressive eyes and visible catchlights, smooth matte skin with soft subsurface glow, chunky simplified hair strands, rounded soft features, warm cinematic rim lighting, shallow depth of field, 35mm film look, subtle grain, rich saturated warm colour grade, vertical 9:16 composition, no text, no watermark.</pre>
+  </div>
+
+  <div class="prompt">
+    <div class="bar"><span>2 · Character sheet (once, your Look Lock)</span><button class="copy" data-copy="charsheet">Copy</button></div>
+    <pre id="charsheet">3D animated feature-film still, Pixar-style: stylised character design with oversized expressive eyes and visible catchlights, smooth matte skin, chunky simplified hair strands, rounded soft features, vertical 9:16 composition, no text, no watermark.
+
+Two characters standing side by side, both facing camera, waist-up, on a plain warm-grey studio background, flat even lighting so their faces read clearly.
+
+LEFT — [NAME], [AGE], [SKIN TONE] skin, [HAIR: length, texture, exact style], [EYEBROWS], [ONE SMALL DISTINCTIVE DETAIL: earring / dimple / scar / gap tooth], wearing [EXACT OUTFIT — plain black crew-neck tee].
+RIGHT — [NAME], [AGE], [SKIN TONE] skin, [HAIR], [EYEBROWS], [DETAIL], wearing [EXACT OUTFIT].
+
+Both relaxed, neutral friendly expressions, looking at the camera.</pre>
+  </div>
+
+  <div class="prompt">
+    <div class="bar"><span>3 · Shot still (one per shot)</span><button class="copy" data-copy="still">Copy</button></div>
+    <pre id="still">3D animated feature-film still, Pixar-style: stylised character design with oversized expressive eyes and visible catchlights, smooth matte skin with soft subsurface glow, chunky simplified hair strands, rounded soft features, warm cinematic rim lighting, shallow depth of field, 35mm film look, subtle grain, rich saturated warm colour grade, vertical 9:16 composition, no text, no watermark.
+
+Use the two characters from the reference image exactly — same faces, same hair, same outfits, same skin tone. Do not restyle them.
+
+SHOT: [CAMERA — close-up on her face / wide two-shot / over-his-shoulder] of [WHO] [DOING ONE SMALL ACTION — glancing down at her phone / biting back a smile / looking away].
+SETTING: [golden-hour park path, blurred trees behind / inside a small apartment, warm lamp light].
+LIGHT: [warm low sun from the left, soft shadows].
+MOOD: [nervous, teasing, quietly hopeful].
+Background slightly out of focus. Natural, unposed body language.</pre>
+  </div>
+
+  <div class="prompt">
+    <div class="bar"><span>4 · Animate the still (image → video)</span><button class="copy" data-copy="motion">Copy</button></div>
+    <pre id="motion">Animate this exact frame. Keep the face, hair, outfit, skin tone and background identical — no morphing, no restyling, no new characters.
+
+MOTION: [one small action only — he blinks slowly and his eyes flick to her, his mouth curving into a small smile].
+CAMERA: [slow push-in of about 10% / locked off with a faint handheld drift].
+ENVIRONMENT: [leaves moving gently, warm light flickering through them].
+MOOD: [quiet, warm, a little awkward].
+
+Subtle, realistic pacing. No cuts, no zoom-out, no camera spin, no added people. 6 seconds.</pre>
+  </div>
+
+  <div class="prompt">
+    <div class="bar"><span>5 · Dialogue + voice (Veo clips with sound)</span><button class="copy" data-copy="dialog">Copy</button></div>
+    <pre id="dialog">Audio: [NAME] speaks in a [warm, teasing, slightly low] [Nigerian English / neutral English] voice:
+
+"[EXACT LINE — max 12 words]"
+
+Lip-sync precise and natural. Quiet park ambience underneath, distant birdsong, no music. No other voices.</pre>
+  </div>
+
+  <div class="prompt">
+    <div class="bar"><span>6 · Anti-drift negative list</span><button class="copy" data-copy="neg">Copy</button></div>
+    <pre id="neg">Avoid: extra fingers, fused hands, warped eyes, mismatched eye colour, plastic skin, melted face, changing hair length, changing outfit colour, extra people in frame, text, logos, watermark, subtitles, distorted ears, jittery mouth, camera shake, fast motion, cuts, slow-motion.</pre>
+  </div>
+
+  <div class="prompt">
+    <div class="bar"><span>7 · On-screen text lines (the genre format)</span><button class="copy" data-copy="onscreen">Copy</button></div>
+    <pre id="onscreen">Shot 1 (0–1.5s):  [SETUP TEXT — "MAYBE IF…"]
+Shot 2 (1.5–4s):  [REACTION TEXT — "he actually said it"]
+Shot 3 (4–7s):    [THE LINE, spoken + captioned]
+Shot 4 (7–10s):   [PAYOFF TEXT — "maybe if… you weren't already typing 😭"]
+Loop: freeze on her face → matches opening frame.</pre>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ HOOKS ============ -->
+<section id="hooks">
+  <h2>05 — Hook bank</h2>
+  <h3>12 formats that carry this genre</h3>
+  <p class="dim">These are structures, not scripts. Swap in your characters' names and one specific detail — specificity is what makes it feel real.</p>
+
+  <div class="prompt">
+    <div class="bar"><span>Copy the bank</span><button class="copy" data-copy="hooks">Copy</button></div>
+    <pre id="hooks">1. "MAYBE IF…" — text sets up an unfinished sentence; the payoff completes it. (The format in the screenshot.)
+2. Two people, one phone. He reads her screen over her shoulder; she locks it too late.
+3. "He said 3 words. She hasn't replied in 2 hours." → cut to her typing and deleting.
+4. Same couple, 3 different timelines: first date / one year in / the argument.
+5. "POV: you finally tell her and she says…" → she says something devastatingly casual.
+6. He practices the confession in the mirror; she walks in mid-sentence.
+7. Her friends hype her up; she freezes the second he looks at her.
+8. "Things he does that he thinks she doesn't notice" — 3 shots, no dialogue.
+9. They both text each other at 2:07 AM. Neither sends it.
+10. "Rate our relationship" — she answers honestly, he panics.
+11. The 'I'm fine' that is very obviously not fine. One face, one line.
+12. He plans the perfect line all video; when the moment comes he says "hi" twice.</pre>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ BATCHING ============ -->
+<section id="batch">
+  <h2>06 — Consistency of output</h2>
+  <h3>How to actually post daily without burning out</h3>
+  <p class="lead">You have 5 video clips per day along with image generations, and that is a hard daily ceiling. So don't try to make 5 videos a day. Make <b>one good video a day</b> out of 5 clips, and batch the thinking on Sunday.</p>
+
+  <table>
+    <thead><tr><th>Day</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>Sunday</td><td>Write 7 punchlines. Pick 7 hooks. One sitting, 45 min, no generating.</td></tr>
+      <tr><td>Mon–Sat</td><td>One video per day: 4–6 stills → 5 animated clips → CapCut → post. Save every good still.</td></tr>
+      <tr><td>Daily</td><td>Spend the 5 clips in the morning before the 2–5 PM UTC block. Credits expire at midnight, they don't stack.</td></tr>
+      <tr><td>Weekly</td><td>Look at which of your 7 did best. Make 2 more in that exact format next week. Never change two things at once.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="calc">
+    <label for="shots">Shots in your video: <span id="shotval" style="color:var(--lime);font-weight:800">5</span></label>
+    <input id="shots" type="range" min="2" max="10" value="5" step="1" />
+    <div class="stat">
+      <div><b id="clips">5</b><span>clips needed</span></div>
+      <div><b id="days">1</b><span>days of credits</span></div>
+      <div><b id="secs">30</b><span>seconds of footage</span></div>
+    </div>
+    <p class="dim" style="font-size:13px;margin:12px 0 0">Budgeting at 5 free 8-second clips per day. Two-shot clips are the expensive ones — that's why 4–6 shots is the sweet spot.</p>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ REALITY CHECK ============ -->
+<section id="truth">
+  <h2>07 — Reality check</h2>
+  <div class="warnbox">
+    <h4>Four things nobody on YouTube tells you</h4>
+    <p><b>1. "No credits, unlimited, free forever" is marketing.</b> Every hosted video model costs real GPU money. What actually exists is a free daily allowance — Flow's 50/day is the most generous and the only one worth building on. If an app promises unlimited video, it's either a 3-day trial or it's selling your output.</p>
+  </div>
+  <div class="card">
+    <h4>2. Free output is watermarked and probably not commercial</h4>
+    <p>Flow adds an invisible SynthID mark on all tiers, and free tiers elsewhere add visible watermarks. Free-tier commercial rights are unclear for most of these tools — fine for growing an account, read the terms before you take brand money on it.</p>
+  </div>
+  <div class="card">
+    <h4>3. Your bottleneck is credits, not talent</h4>
+    <p>5 clips a day means you cannot brute-force a shot. That's why the still-first workflow matters: images are cheap, video is the scarce resource. Spend 20 minutes getting the face right before you animate anything.</p>
+  </div>
+  <div class="card">
+    <h4>4. Don't chase new tools weekly</h4>
+    <p>The accounts you're copying aren't winning because of the model. They're winning because they shipped 200 videos with the same two characters. Pick one engine, one pair of characters, one format — and be bored with it for 60 days.</p>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ FIXES ============ -->
+<section id="fix">
+  <h2>08 — When it breaks</h2>
+  <h3>Troubleshooting</h3>
+  <table>
+    <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Face drifts</td><td>Attach the character sheet every time, mention "same face, same hair, same outfit as the reference image", and keep the framing similar. Big angle jumps = big face jumps.</td></tr>
+      <tr><td>Hands melt</td><td>Keep hands out of frame — phones, cups, pockets, arms crossed. Cheapest fix in the whole pipeline.</td></tr>
+      <tr><td>Morphing mid-clip</td><td>Too much motion asked for. One action, one camera move. Cut the weak first and last half-second in CapCut.</td></tr>
+      <tr><td>Two characters become one</td><td>Two in frame is the max. For anything more, use single close-ups and cut between them.</td></tr>
+      <tr><td>Out of credits at 8 PM</td><td>You didn't spend them. They expire daily. Generate in the morning, edit at night.</td></tr>
+      <tr><td>Looks like video-game cutscene, not film</td><td>Add grain, pull highlights down slightly, desaturate greens a touch, keep the camera still. Bad AI clips are usually over-moved, not under-detailed.</td></tr>
+      <tr><td>Every video feels different</td><td>You changed the Style Lock wording. Freeze the block, copy it from a note, never retype it.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  <p>Built for a phone-first workflow in Nigeria · Free-tier numbers checked December 2026 and they will change · The method outlives the tools.</p>
+</footer>
+</div>
+
+<script>
+  // copy buttons
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var el = document.getElementById(btn.dataset.copy);
+      if(!el) return;
+      var text = el.innerText;
+      function ok(){ btn.textContent='Copied ✓'; btn.classList.add('done');
+        setTimeout(function(){ btn.textContent='Copy'; btn.classList.remove('done'); }, 1600); }
+      function fallback(){
+        var ta=document.createElement('textarea'); ta.value=text;
+        ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+        ta.focus(); ta.select();
+        try{ document.execCommand('copy'); ok(); }catch(e){ btn.textContent='Select manually'; }
+        document.body.removeChild(ta);
+      }
+      if(navigator.clipboard && window.isSecureContext){
+        navigator.clipboard.writeText(text).then(ok).catch(fallback);
+      } else { fallback(); }
+    });
+  });
+
+  // credit calculator
+  var range=document.getElementById('shots');
+  function calc(){
+    var n=parseInt(range.value,10);
+    document.getElementById('shotval').textContent=n;
+    document.getElementById('clips').textContent=n;
+    document.getElementById('days').textContent=Math.ceil(n/5);
+    document.getElementById('secs').textContent=n*6;
+  }
+  if(range){ range.addEventListener('input',calc); calc(); }
+</script>
+</body>
+</html>
