@@ -9,7 +9,7 @@
     "lint": "next lint",
     "test:logic": "vitest run tests/browserLogic.test.ts",
     "test": "vitest run",
-    "build:static": "node scripts/vendor-ort.mjs && bash scripts/build-static.sh",
+    "build:static": "node scripts/vendor-ort.mjs && bash scripts/build-static.sh && node scripts/assemble-deploy.mjs",
     "vendor:ort": "node scripts/vendor-ort.mjs"
   },
   "dependencies": {

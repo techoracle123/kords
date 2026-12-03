@@ -75,6 +75,11 @@ export interface ModelSource {
   url: string;
   /** Fallback mirrors, tried in order. */
   mirrors?: string[];
+  /**
+   * When set, the model is the concatenation of `url` with the index replaced by 0..n-1.
+   * Splitting is required by hosts with a per-file size limit (Cloudflare Pages: 25 MiB).
+   */
+  partCount?: number;
   bytes: number;
   sha256: string;
   stems: string[];
@@ -95,10 +100,10 @@ export const MODELS: Record<string, ModelSource> = {
     name: "HT-Demucs 6-stem (piece bundle)",
     attribution:
       "HT-Demucs by Défossez et al. (Meta AI, MIT). Piece bundle built by StemStudio.",
-    url: "/models/htdemucs_6s.pieces.bin",
-    mirrors: [
-      "https://codeload.github.com/aruiki/stemstudio-htdemucs6-pieces/tar.gz/refs/heads/main",
-    ],
+    // The bundle is served as <25 MiB parts so Cloudflare Pages accepts each file.
+    url: "/models/htdemucs_6s.pieces.bin.part0",
+    partCount: 6,
+    mirrors: [],
     bytes: 143411590,
     sha256: "4df9bbbeb6c14cdd91ef7f242c0277a0098912526a9fcb8d5dbc21486d410773",
     stems: ["drums", "bass", "other", "vocals", "guitar", "piano"],

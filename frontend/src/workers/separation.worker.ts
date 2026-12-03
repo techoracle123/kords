@@ -65,45 +65,57 @@ const sessionCache = new Map<number, ort.InferenceSession>();
 
 // ------------------------------------------------------------------ download
 
+/** URLs to fetch, in order, honouring `partCount` for split models. */
+function modelUrls(model: ModelSource): string[] {
+  if (!model.partCount || model.partCount <= 1) return [model.url, ...(model.mirrors ?? [])];
+  const urls: string[] = [];
+  for (let i = 0; i < model.partCount; i++) {
+    urls.push(model.url.replace(/part\d+$/, `part${i}`));
+  }
+  return urls;
+}
+
 async function fetchModel(model: ModelSource): Promise<Uint8Array> {
   const key = modelCacheKey(model);
-  // 1. Cache Storage: survives reloads, keeps vision/demucs offline-capable.
+  // 1. Cache Storage: survives reloads, makes repeat runs instant and offline-capable.
   const cache = await caches.open("soundbirdy-models-v1");
   const cached = await cache.match(key);
   if (cached) {
     const bytes = new Uint8Array(await cached.arrayBuffer());
     if (bytes.byteLength === model.bytes) return bytes;
+    // A truncated or superseded cache entry must never be used: drop it and refetch.
     await cache.delete(key);
   }
 
-  // 2. Network, one mirror at a time, with real byte progress.
-  const candidates = [model.url, ...(model.mirrors ?? [])];
-  let lastError: unknown = null;
-  for (const url of candidates) {
-    try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const total = Number(response.headers.get("content-length")) || model.bytes;
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error("Streaming not supported");
-      const bytes = new Uint8Array(model.bytes);
-      let offset = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (offset + value.length > bytes.length) throw new Error("Model larger than declared");
-        bytes.set(value, offset);
-        offset += value.length;
-        post({ type: "download-progress", loaded: offset, total });
+  // 2. Network. Every part is fetched with real byte-level progress; the hash check after
+  //    this is what proves the reassembly is correct, so no part is trusted individually.
+  const urls = modelUrls(model);
+  const bytes = new Uint8Array(model.bytes);
+  let offset = 0;
+  for (let i = 0; i < urls.length; i++) {
+    const response = await fetch(urls[i]);
+    if (!response.ok) throw new Error(`Model part ${i + 1}/${urls.length}: HTTP ${response.status}`);
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("Streaming downloads are not supported by this browser");
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (offset + value.length > bytes.length) {
+        throw new Error("Model is larger than its declared size");
       }
-      if (offset !== model.bytes) throw new Error(`Model size mismatch (${offset})`);
-      await cache.put(key, new Response(bytes, { headers: { "content-type": "application/octet-stream" } }));
-      return bytes;
-    } catch (err) {
-      lastError = err;
+      bytes.set(value, offset);
+      offset += value.length;
+      post({ type: "download-progress", loaded: offset, total: model.bytes });
     }
   }
-  throw new Error(`Model download failed: ${String(lastError)}`);
+  if (offset !== model.bytes) {
+    throw new Error(`Model size mismatch: got ${offset}, expected ${model.bytes}`);
+  }
+  await cache.put(
+    key,
+    new Response(bytes, { headers: { "content-type": "application/octet-stream" } })
+  );
+  return bytes;
 }
 
 async function loadModel(modelId: string) {
