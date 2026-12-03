@@ -21,6 +21,8 @@ export interface Capabilities {
   backend: Backend;
   /** Reason text shown in the UI when separation is not possible. */
   blockedReason: string | null;
+  /** Not a failure: something that makes the job slower or more limited. */
+  caveat: string | null;
 }
 
 export interface SeparationProgress {
@@ -78,14 +80,19 @@ export async function detectCapabilities(): Promise<Capabilities> {
     storageQuotaMb = null;
   }
 
-  let blockedReason: string | null = null;
-  if (!simd) blockedReason = "This browser lacks WebAssembly SIMD, required for separation.";
-  else if (!sharedMemory)
-    blockedReason =
-      "Threaded WebAssembly is unavailable because the page is not cross-origin isolated " +
-      "(COOP/COEP). Separation can still run, but single-threaded it is about 1.7x slower.";
+  // `blockedReason` means separation cannot run at all. Missing cross-origin isolation is
+  // *not* one of those cases: it costs about 1.7x speed, and the job still completes. It is
+  // reported separately as a caveat so the button stays usable.
+  const blockedReason = !simd
+    ? "This browser lacks WebAssembly SIMD, required for separation."
+    : null;
+  const caveat = !simd
+    ? null
+    : !sharedMemory
+      ? "Running single-threaded: this page is not cross-origin isolated, so separation is around 1.7x slower than it could be."
+      : null;
 
-  return { webgpu, simd, threads, sharedMemory, storageQuotaMb, backend, blockedReason };
+  return { webgpu, simd, threads, sharedMemory, storageQuotaMb, backend, blockedReason, caveat };
 }
 
 function supportsSimd(): boolean {

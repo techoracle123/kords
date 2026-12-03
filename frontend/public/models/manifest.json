@@ -1,0 +1,30 @@
+{
+ "total": 143411590,
+ "partSize": 25165824,
+ "parts": [
+  {
+   "name": "htdemucs_6s.pieces.bin.part0",
+   "bytes": 25165824
+  },
+  {
+   "name": "htdemucs_6s.pieces.bin.part1",
+   "bytes": 25165824
+  },
+  {
+   "name": "htdemucs_6s.pieces.bin.part2",
+   "bytes": 25165824
+  },
+  {
+   "name": "htdemucs_6s.pieces.bin.part3",
+   "bytes": 25165824
+  },
+  {
+   "name": "htdemucs_6s.pieces.bin.part4",
+   "bytes": 25165824
+  },
+  {
+   "name": "htdemucs_6s.pieces.bin.part5",
+   "bytes": 17582470
+  }
+ ]
+}

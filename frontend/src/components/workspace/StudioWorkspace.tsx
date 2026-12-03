@@ -375,6 +375,9 @@ export function StudioWorkspace() {
         {caps?.blockedReason && (
           <p className="mt-3 text-2xs text-paper-faint">{caps.blockedReason}</p>
         )}
+        {!caps?.blockedReason && caps?.caveat && (
+          <p className="mt-3 text-2xs text-paper-faint">{caps.caveat}</p>
+        )}
         {notice && (
           <p className="mt-3 rounded-md border border-line-soft bg-ink-950/60 px-3 py-2 text-2xs text-paper-muted">
             {notice}

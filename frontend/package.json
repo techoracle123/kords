@@ -3,13 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 -p 3000",
-    "build": "node scripts/vendor-ort.mjs && next build",
+    "dev": "node scripts/prepare-runtime.mjs && next dev -H 0.0.0.0 -p 3000",
+    "build": "node scripts/prepare-runtime.mjs && next build",
     "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "next lint",
     "test:logic": "vitest run tests/browserLogic.test.ts",
     "test": "vitest run",
-    "build:static": "node scripts/vendor-ort.mjs && node scripts/split-runtime.mjs && bash scripts/build-static.sh && node scripts/assemble-deploy.mjs",
+    "build:static": "node scripts/prepare-runtime.mjs && bash scripts/build-static.sh && node scripts/assemble-deploy.mjs",
+    "preview": "npm run build:static && node scripts/serve-out.mjs"
+    ,"prepare:model": "node scripts/prepare-model.mjs",
     "vendor:ort": "node scripts/vendor-ort.mjs"
   },
   "dependencies": {

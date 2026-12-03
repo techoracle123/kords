@@ -20,17 +20,53 @@ grand piano. **No account, no server, no upload** — your audio never leaves th
 
 ---
 
-## Quick start
+## Testing it locally
 
 ```bash
 cd frontend
 npm install
-npm run dev          # http://localhost:3000
+npm run dev          # http://localhost:3000  — hot reload
 ```
 
-First use of the piano downloads ~7.6 MB of samples; first use of separation downloads a
-143 MB model (once, hash-pinned, cached in Cache Storage). Analysis, practice and lyrics
-need neither.
+`npm run dev` prepares everything the app needs first: the ONNX Runtime files, their
+split parts, and — if it is not already on disk — the 143 MB separation model, downloaded
+once and verified against a pinned sha256. Expect the first `dev` start to take a while;
+later starts skip all of it. To work on the UI without the big download:
+
+```bash
+SKIP_MODEL=1 npm run dev
+```
+
+That gives you everything except stem separation, which reports that the model is
+missing rather than pretending to work.
+
+**To test the actual deployable**, which is what you should judge performance and
+headers on:
+
+```bash
+npm run preview      # builds out/ then serves it on http://localhost:4173
+```
+
+That serves `out/` with the same COOP/COEP headers Cloudflare applies from
+`public/_headers`. This matters: without them the page is not cross-origin isolated, so
+WASM runs single-threaded and separation is about **1.7× slower for no visible reason**.
+Both `npm run dev` and `npm run preview` now send those headers (dev via `next.config.mjs`,
+preview via `scripts/serve-out.mjs`).
+
+If you serve `out/` with `python3 -m http.server` or any other plain file server, you will
+get the slow single-threaded path — that is the server, not the app.
+
+### What works without the model
+
+| | Needs the 143 MB model |
+| --- | --- |
+| Tempo, key, chord detection | no |
+| Grand piano, practice loops, Follow mode | no |
+| Lyrics | no |
+| Projects, backups, MIDI export | no |
+| **4/6-stem separation** | **yes** |
+
+First use of the piano downloads ~7.6 MB of samples, separately.
 
 ### Static build and deploy
 
