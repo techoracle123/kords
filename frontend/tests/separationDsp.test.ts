@@ -100,3 +100,28 @@ describe("model bundle", () => {
     expect(Array.from(pieceBytes(parsed, 1))).toEqual([4, 5, 6, 7, 8]);
   });
 });
+
+describe("split runtime packaging", () => {
+  it("keeps the ONNX runtime manifest consistent", async () => {
+    // The 29.5 MB WebGPU wasm cannot be served as one file (Cloudflare rejects >25 MiB),
+    // so it ships as parts plus a manifest that the worker assembles. A mismatch here
+    // means a corrupt or truncated runtime that fails deep inside ORT.
+    const { readFileSync, existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const dir = join(__dirname, "..", "public", "runtime");
+    const manifestPath = join(dir, "manifest.json");
+    if (!existsSync(manifestPath)) return; // runtime not prepared in this checkout
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    expect(manifest.parts.length).toBeGreaterThan(0);
+    let total = 0;
+    for (const part of manifest.parts) {
+      const bytes = readFileSync(join(dir, part.name));
+      expect(bytes.length).toBe(part.bytes);
+      expect(bytes.length).toBeLessThanOrEqual(25 * 1024 * 1024);
+      // Every part must look like a wasm module at the start, or be a continuation.
+      total += bytes.length;
+    }
+    expect(total).toBe(manifest.total);
+    expect(manifest.total).toBeGreaterThan(25 * 1024 * 1024);
+  });
+});

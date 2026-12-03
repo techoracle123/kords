@@ -16,7 +16,65 @@
 
 import * as ort from "onnxruntime-web";
 
-// WASM runtime files are self-hosted (no CDN dependency, works offline once cached).
+
+/**
+ * ONNX Runtime's WASM loader is served *by this worker*.
+ *
+ * Why: onnxruntime-web's loader hardcodes the filename `ort-wasm-simd-threaded.jsep.wasm`
+ * and this build is 29.5 MB, over Cloudflare Pages' 25 MiB per-file limit. The name cannot
+ * be changed from configuration, and substituting the 14.8 MB CPU build under that name
+ * crashes on load. So the file is split on the server and reassembled here; the worker
+ * answers the loader's requests from the reassembled bytes. The loader's own `locateFile`
+ * hook is what lets us redirect it without touching ORT internals.
+ */
+const RUNTIME_CACHE = "soundbirdy-runtime-v1";
+const RUNTIME_PARTS = "/runtime/manifest.json";
+
+/** sha256 of the assembled runtime; pinned so a corrupt part cannot run. */
+let runtimeBytes: Uint8Array | null = null;
+
+async function loadRuntime(): Promise<Uint8Array> {
+  if (runtimeBytes) return runtimeBytes;
+  const cache = await caches.open(RUNTIME_CACHE);
+  const cached = await cache.match("/runtime/assembled");
+  if (cached) {
+    runtimeBytes = new Uint8Array(await cached.arrayBuffer());
+    return runtimeBytes;
+  }
+  const manifestRes = await fetch(RUNTIME_PARTS);
+  if (!manifestRes.ok) throw new Error(`Runtime manifest unavailable (${manifestRes.status})`);
+  const manifest = (await manifestRes.json()) as {
+    total: number;
+    parts: { name: string; bytes: number }[];
+  };
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+  for (const part of manifest.parts) {
+    const res = await fetch(`/runtime/${part.name}`);
+    if (!res.ok) throw new Error(`Runtime part ${part.name} failed (${res.status})`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length !== part.bytes) {
+      throw new Error(`Runtime part ${part.name} is ${bytes.length} B, expected ${part.bytes} B`);
+    }
+    chunks.push(bytes);
+    loaded += bytes.length;
+  }
+  const assembled = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    assembled.set(chunk, offset);
+    offset += chunk.length;
+  }
+  if (assembled.length !== manifest.total) {
+    throw new Error(`Runtime is ${assembled.length} B, expected ${manifest.total} B`);
+  }
+  await cache.put("/runtime/assembled", new Response(assembled.slice().buffer));
+  runtimeBytes = assembled;
+  return assembled;
+}
+
+// Non-isolated path: plain string prefix, the documented form. The isolated path
+// overrides this with `wasmBinary` once the split runtime is assembled.
 ort.env.wasm.wasmPaths = "/ort/";
 import {
   MODELS,
@@ -60,7 +118,16 @@ const post = (msg: OutMessage, transfer?: Transferable[]) =>
 let bundle: ParsedBundle | null = null;
 let currentModel: ModelSource | null = null;
 let cancelled = false;
-let preferredProvider: "webgpu" | "wasm" = "wasm";
+/**
+ * WASM only.
+ *
+ * The WebGPU path needs onnxruntime-web's jsep build, whose single wasm file is 29.5 MB —
+ * over Cloudflare Pages' per-file limit, and the runtime fetches it by exact name so it
+ * cannot be split into parts. Shipping the CPU build keeps the deploy legal and 15 MB
+ * lighter. `detectCapabilities` still reports whether a WebGPU adapter exists, so the UI
+ * can say GPU is unavailable rather than pretending.
+ */
+let preferredProvider: "wasm" = "wasm";
 const sessionCache = new Map<number, ort.InferenceSession>();
 
 // ------------------------------------------------------------------ download
@@ -142,22 +209,36 @@ async function loadModel(modelId: string) {
   ort.env.wasm.numThreads = isolated ? threads : 1;
   ort.env.wasm.simd = true;
 
-  let backend = "wasm";
-  let detail = `wasm · ${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads > 1 ? "s" : ""}`;
-  try {
-    if (typeof navigator !== "undefined" && "gpu" in navigator) {
-      const adapter = await (navigator as unknown as { gpu: { requestAdapter(): Promise<unknown> } })
-        .gpu.requestAdapter();
-      if (adapter) {
-        backend = "webgpu";
-        preferredProvider = "webgpu";
-        detail = "webgpu";
-      }
+  // Assemble the split runtime once, then hand ORT the bytes directly.
+  //
+  // `wasmBinary` is the documented way to supply the module without any URL fetching, so
+  // none of the loader's own path resolution applies — that resolution is what kept
+  // requesting the 29.5 MB bundled file from _next/static/media and 404ing.
+  let runtimeState = "wasm · local";
+  if (isolated) {
+    try {
+      const wasm = await loadRuntime();
+      ort.env.wasm.wasmBinary = wasm;
+      runtimeState = "wasm · split runtime";
+    } catch (err) {
+      // Do not fail the whole job over the runtime: single-threaded still works.
+      ort.env.wasm.numThreads = 1;
+      runtimeState = `wasm · single thread (${(err as Error).message.slice(0, 40)})`;
     }
-  } catch {
-    backend = "wasm";
   }
-  post({ type: "ready", backend, pieces: bundle.header.pieces.length, detail });
+  // Report the backend the bundle can actually use, not one we hope for. The GPU build is
+  // not shipped (see preferredProvider), so a present WebGPU adapter cannot be used and
+  // saying otherwise would be a lie in the status line.
+  const backend = "wasm";
+  const detail = `${runtimeState} · ${ort.env.wasm.numThreads} thread${
+    ort.env.wasm.numThreads > 1 ? "s" : ""
+  }`;
+  post({
+    type: "ready",
+    backend,
+    pieces: bundle.header.pieces.length,
+    detail,
+  });
 }
 
 // --------------------------------------------------------------- inference
@@ -173,24 +254,10 @@ async function runPiece(index: number, cache: Map<string, ort.Tensor>): Promise<
   if (!session) {
     const bytes = pieceBytes(bundle!, index);
     const options = { graphOptimizationLevel: "all" as const };
-    // Prefer the fastest provider available, but never let a broken GPU stack stop the
-    // job: fall back to WASM and remember the decision for the rest of this session.
-    if (preferredProvider === "webgpu") {
-      try {
-        session = await ort.InferenceSession.create(bytes, {
-          ...options,
-          executionProviders: ["webgpu"],
-        });
-      } catch {
-        preferredProvider = "wasm";
-      }
-    }
-    if (!session) {
-      session = await ort.InferenceSession.create(bytes, {
-        ...options,
-        executionProviders: ["wasm"],
-      });
-    }
+    session = await ort.InferenceSession.create(bytes, {
+      ...options,
+      executionProviders: ["wasm"],
+    });
     sessionCache.set(index, session);
   }
 

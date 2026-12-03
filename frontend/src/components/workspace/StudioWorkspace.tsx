@@ -293,7 +293,12 @@ export function StudioWorkspace() {
         <div className="flex items-center gap-2 text-2xs text-paper-faint">
           {caps && (
             <>
-              <Chip ok={caps.webgpu} label={caps.webgpu ? "WebGPU" : "WASM"} />
+              {/* The GPU build is not shipped, so an available adapter is not a usable
+                  backend. Report the one that will actually run. */}
+              <Chip
+                ok
+                label={caps.threads ? "WASM · threaded" : "WASM · single thread"}
+              />
               <Chip ok={caps.threads} label={caps.threads ? `${navigator.hardwareConcurrency} threads` : "single thread"} />
               {caps.storageQuotaMb && <Chip ok label={`${(caps.storageQuotaMb / 1000).toFixed(0)} GB storage`} />}
             </>

@@ -2,15 +2,9 @@
 const isStaticExport = process.env.STATIC_EXPORT === "1";
 
 /**
- * Two build modes:
- *
- *  - default (`npm run build`): a Node server that streams `/api/v1/*` to the Python
- *    backend. Use for Docker / VPS / home-server deployments.
- *
- *  - `npm run build:static`: emits a plain `out/` folder of HTML/CSS/JS for Cloudflare
- *    Pages, Netlify, GitHub Pages, etc. The browser calls the Python backend directly
- *    using NEXT_PUBLIC_API_BASE_URL baked in at build time. The Next.js `/api/v1/*`
- *    proxy route is excluded, because a static host has no server to run it.
+ * Soundbirdy is a single static page: there is no server, no API route and no database.
+ * `npm run build:static` emits a plain `out/` folder for Cloudflare Pages, Netlify, GitHub
+ * Pages or any bucket. `npm run dev` runs the same app locally with hot reload.
  */
 const nextConfig = {
   reactStrictMode: true,
@@ -20,8 +14,6 @@ const nextConfig = {
         output: "export",
         trailingSlash: true,
         images: { unoptimized: true },
-        // The streaming proxy is a Node feature; static hosts cannot run it.
-        pageExtensions: ["tsx", "ts"],
       }
     : {}),
 };

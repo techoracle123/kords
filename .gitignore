@@ -37,5 +37,11 @@ Thumbs.db
 frontend/public/models/*.bin
 frontend/public/models/*.part*
 
+# ONNX Runtime wasm, split at build time by scripts/split-runtime.mjs (build output of a
+# 29.5 MB dependency file that exceeds Cloudflare's per-file limit). Never committed.
+frontend/public/runtime/
+frontend/public/ort/*.wasm
+frontend/public/ort/*.mjs
+
 # ONNX Runtime WASM binaries: installed by `npm run vendor:ort` (43 MB, not source)
 frontend/public/ort/*.wasm

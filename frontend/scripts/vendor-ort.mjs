@@ -11,12 +11,12 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "node_modules/onnxruntime-web/dist");
 const out = join(root, "public/ort");
-const files = [
-  "ort-wasm-simd-threaded.mjs",
-  "ort-wasm-simd-threaded.wasm",
-  "ort-wasm-simd-threaded.jsep.mjs",
-  "ort-wasm-simd-threaded.jsep.wasm",
-];
+// CPU build only. The WebGPU (".jsep") build ships a 29.5 MB wasm, which exceeds
+// Cloudflare Pages' 25 MiB per-file limit, and the runtime fetches that single file by
+// name — it cannot be split. On this target the GPU build also never initialised (no
+// WebGPU adapter in the test environment), so shipping 29.5 MB to every visitor bought
+// nothing. WebGPU support needs a separate, smaller export to come back.
+const files = ["ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"];
 
 mkdirSync(out, { recursive: true });
 for (const file of files) {
