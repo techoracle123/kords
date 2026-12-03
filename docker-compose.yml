@@ -1,0 +1,31 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        INSTALL_NEURAL_MODELS: ${INSTALL_NEURAL_MODELS:-0}
+    environment:
+      - SOUNDBIRDY_TEMP_DIR=/tmp/soundbirdy_jobs
+      - SOUNDBIRDY_RETENTION_SECONDS=${SOUNDBIRDY_RETENTION_SECONDS:-3600}
+      - SOUNDBIRDY_MAX_UPLOAD_MB=${SOUNDBIRDY_MAX_UPLOAD_MB:-100}
+      - SOUNDBIRDY_STEM_BACKEND=${SOUNDBIRDY_STEM_BACKEND:-auto}
+      - SOUNDBIRDY_LYRICS_BACKEND=${SOUNDBIRDY_LYRICS_BACKEND:-auto}
+      - SOUNDBIRDY_ALLOW_MODEL_DOWNLOAD=${SOUNDBIRDY_ALLOW_MODEL_DOWNLOAD:-0}
+    tmpfs:
+      - /tmp/soundbirdy_jobs:size=2g
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      - BACKEND_INTERNAL_URL=http://backend:8000
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    restart: unless-stopped

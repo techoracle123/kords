@@ -1,0 +1,6 @@
+# Optional GPU / Full Neural Model Dependencies for Self-Hosting
+# Install alongside backend/requirements.txt on machines with >=8GB RAM (GPU recommended)
+-r requirements.txt
+demucs>=4.0.1
+audio-separator[gpu]>=0.24.0
+redis>=5.0.0
