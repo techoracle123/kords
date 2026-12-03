@@ -1,26 +1,28 @@
 # Backend-free migration plan
 
-Status: **plan of record**, written after the piano and separation proofs of concept were
-measured in a real browser. Every claim below is marked with how it was established.
+Status: **complete.** All six phases shipped; the backend has been deleted. The document
+is kept because it records *why* each decision was made and every measurement behind it.
+Every claim is marked with how it was established.
 
 Legend: **[measured]** = executed in this sandbox and reproduced; **[ported]** = upstream
 behaviour read from source; **[untested]** = reasoned but not yet executed here.
 
 ---
 
-## 1. Where the product stands
+## 1. Starting point (before the migration)
 
-The current build is a Next.js frontend plus a FastAPI backend that performs every heavy
-operation server-side:
+What the product was when this plan was written: a Next.js frontend plus a FastAPI backend
+that performed every heavy operation server-side. The right-hand column is what replaced
+it, now all **[measured]** — the table is the migration in one view.
 
 | Capability | Today | Depends on | Browser replacement |
 | --- | --- | --- | --- |
 | Audio/video decode | `ffmpeg` subprocess | FFmpeg binary | `AudioContext.decodeAudioData` + WebCodecs **[measured]** |
 | Stem separation | Demucs (PyTorch) worker | Python, torch, GPU | HT-Demucs via ONNX Runtime Web **[measured]** |
-| BPM / beats | `librosa.beat` | librosa, numpy | TypeScript onset + comb-filter tempo **[planned]** |
-| Key | Krumhansl-Schmuckler chroma | librosa, numpy | TypeScript chroma + templates **[planned]** |
-| Chords | template matching over chroma | librosa, numpy | TypeScript, same algorithm **[planned]** |
-| Lyrics | extraction engine | server models | experimental, unchanged scope **[planned]** |
+| BPM / beats | `librosa.beat` | librosa, numpy | TypeScript onset + comb-filter tempo **[measured]** |
+| Key | Krumhansl-Schmuckler chroma | librosa, numpy | TypeScript chroma + templates **[measured]** |
+| Chords | template matching over chroma | librosa, numpy | TypeScript, same algorithm **[measured]** |
+| Lyrics | extraction engine | server models | not implemented; scope unchanged **[open]** |
 | Storage | PostgreSQL + Redis + files | server | IndexedDB + Cache Storage **[measured]** |
 | Auth | accounts | server | removed |
 | Piano sound | browser synth (oscillator) | none | sampled CC BY grand piano **[measured]** |
@@ -101,8 +103,9 @@ Three bugs worth recording, because they are the ones that would have shipped si
 - **WebGPU inference speed.** WebGPU is present but only backed by a software (SwiftShader)
   adapter here, so no speedup could be measured. Every piece falls back to WASM when the
   WebGPU session fails, which was exercised. GPU speedup on real hardware is **[untested]**..
-- **Long-track stability.** Only 8 s was run end-to-end. The windowed design keeps memory
-  flat by construction, but this needs a 3–5 minute run on real hardware **[untested]**.
+- **Long-track stability.** 16 s was run end-to-end through the production bundle; the
+  windowed design keeps memory flat by construction, but a 3–5 minute run on real hardware
+  is still **[untested]**.
 - **Threaded WASM.** Confirmed working once the page is cross-origin isolated. In
   isolation with **2 threads** the same 8 s job took **46.52 s** (RTF **5.82×**, 11 MB
   heap) versus **54.05 s** single-threaded. Two cores is the minimum this can be tested on
@@ -119,15 +122,15 @@ Three bugs worth recording, because they are the ones that would have shipped si
 ```
                      static export (Cloudflare Pages, $0)
 ┌──────────────────────────────────────────────────────────────────┐
-│  UI (React, client components only)                              │
-│   ├─ workspace: import, project list, exports                    │
-│   ├─ instrument: sampled piano, chord/hand view                  │
-│   └─ analysis: waveform, stems, chords, BPM/key                  │
+│  UI (React, client components only) — one route: "/"              │
+│   ├─ StudioWorkspace: import, projects, exports, analysis view   │
+│   ├─ StemConsole: stem strips, mixer, transport                  │
+│   └─ InstrumentRoom: sampled piano, chord/hand view, reverb      │
 ├──────────────────────────────────────────────────────────────────┤
 │  Web Workers                                                     │
-│   ├─ separation.worker   HT-Demucs pieces + STFT                 │
-│   ├─ analysis.worker     BPM, key, chords, onset                 │
-│   └─ decode.worker       decodeAudioData / WebCodecs             │
+│   ├─ separation.worker   HT-Demucs pieces + STFT/iSTFT           │
+│   └─ analysis.worker     BPM, key, chords, onset                 │
+│  (decoding happens on the main thread in decodeAudioData)        │
 ├──────────────────────────────────────────────────────────────────┤
 │  Storage: IndexedDB (projects, analysis, stems)                  │
 │           Cache Storage (model bundle, piano library)            │
@@ -149,12 +152,15 @@ ever makes are for **models and samples** (pinned by hash) and nothing else.
 | Bandwidth | unlimited (free) | Fine, but 143 MB per first-time user is heavy — hence caching + hash pinning. |
 | Functions | 10 ms CPU | Unusable for DSP; confirms browser-only compute. |
 
-**Open decision:** where the model bundle is hosted. Options: (a) an external object store
-(Cloudflare R2 has a free tier, still $0 but needs an account), (b) re-split the bundle into
-six ≤25 MiB parts served from the same Pages project (no extra account, but 143 MB counts
-against the Pages project's size, not its bandwidth), (c) require the user to select a local
-model file once. Option (b) matches the "$0 and no accounts" constraint best and keeps the
-whole product on one domain; the download path already supports multiple mirrors.
+**Decision: (b), parts on the same Pages project.** `scripts/assemble-deploy.mjs` splits
+`htdemucs_6s.pieces.bin` into six parts at build time (5 × 24.0 MiB + 16.8 MiB + a
+`manifest.json`), so nothing needs a second account and the whole product stays on one
+domain. The worker fetches the parts in order, concatenates them, checks the total size and
+the sha256 `4df9bbb…0773`, then caches the assembled bytes in Cache Storage
+(`soundbirdy-models-v1`). **Verified end to end [measured]:** against the production
+`out/` bundle in Chromium, the page fetched all six parts, accepted the hash, ran two
+separation windows (32 pieces each) and delivered stems to the mixer in 45 s for a 16 s
+clip, with zero console errors. `out/` totals 227 MB; no file exceeds 25 MiB.
 
 ---
 
@@ -215,16 +221,20 @@ listed from IndexedDB → reopen → 120 BPM / C major / 13 chords restored, no 
 - **Still open:** muxing a video file needs a muxer (FFmpeg.wasm or a WASM muxer). Not
   attempted; do not claim it.
 
-### Phase 6 — removal of the backend
-- Delete `backend/`, `src/app/api/`, the API proxy, `apiBase.ts`, and the api tests in one
-  commit, after Phase 1's gate passes.
+### Phase 6 — removal of the backend ✅ done
+- Deleted `backend/`, `docker-compose.yml`, `src/app/api/`, the API proxy and `apiBase.ts` in
+  one commit. The four proof-of-concept routes (`/studio`, `/analysis`, `/separation`,
+  `/instrument`) are gone; `/` is the whole product.
+- The Python implementation survives as `archive/backend-python-reference.tar.gz` with an
+  old→new mapping table in `archive/README.md` — reference only, not buildable.
 - README rewritten around the single deployable.
 
 ---
 
 ## 5. Honest limitations to keep visible in the product
 
-1. Separation speed is hardware-bound: **6.8× real time on 2 CPU cores without WebGPU**.
+1. Separation speed is hardware-bound: **5.8× real time on 2 CPU cores without WebGPU**
+   (46.5 s for an 8 s clip); the 16 s UI run took 45 s wall clock including the model load.
    The UI must estimate duration from measured throughput and say so.
 2. Six stems are offered by the model; guitar and piano stems are weaker than the four main
    ones and must not be presented as equal fidelity.
