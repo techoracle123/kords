@@ -11,6 +11,7 @@ import soundfile as sf
 from fastapi.testclient import TestClient
 
 from app.engines.harmony_analyzer import analyze_harmony
+from app.engines.streaming_separator import separate_streaming_to_wavs
 from app.engines.media_decoder import resolve_ffmpeg_binary
 from app.engines.stem_separator import _separate_with_dsp_repet_hpss
 from app.main import app
@@ -83,6 +84,42 @@ def test_stem_unity_and_harmony_accuracy() -> None:
     roots = [c.root for c in chords]
     for expected_root in ("C", "G", "A", "F"):
         assert expected_root in roots
+
+
+def test_streaming_separation_bounded_and_unity(tmp_path: Path) -> None:
+    """Long tracks must stream in blocks and still sum back to the original."""
+    sr = 44100
+    stereo = _make_chord_progression_audio(sr=sr, bpm=120.0)
+    # Repeat to ~40 s so the streaming path uses several blocks with overlap.
+    reps = max(1, int(np.ceil(40.0 / (stereo.shape[1] / sr))))
+    long_stereo = np.concatenate([stereo] * reps, axis=1)
+    in_wav = tmp_path / "long.wav"
+    sf.write(str(in_wav), long_stereo.T, sr, subtype="PCM_16")
+
+    stem_paths = separate_streaming_to_wavs(
+        in_wav, tmp_path / "stems", sr, block_seconds=8.0, overlap_seconds=1.0
+    )
+    assert set(stem_paths) == {"vocals", "drums", "bass", "other"}
+
+    total = None
+    for name, path in stem_paths.items():
+        data, _ = sf.read(str(path), dtype="float32", always_2d=True)
+        assert data.shape[0] == long_stereo.shape[1], f"{name} frame count mismatch"
+        cur = data.T.astype(np.float64)
+        total = cur if total is None else total + cur
+
+    original = long_stereo.astype(np.float64)
+    err = float(np.sqrt(np.mean((total - original) ** 2)))
+    sig = float(np.sqrt(np.mean(original ** 2)))
+    assert err / sig < 0.05, f"streamed stems do not reconstruct original ({err / sig:.3f})"
+
+    # Harmony must still work when fed file-backed stems.
+    key_info, tempo_info, chords = analyze_harmony(
+        long_stereo, {}, sr=sr, stem_paths=stem_paths
+    )
+    assert key_info.name
+    assert tempo_info.bpm > 0
+    assert len(chords) > 0
 
 
 def test_ephemeral_storage_ttl_cleanup(tmp_path: Path) -> None:

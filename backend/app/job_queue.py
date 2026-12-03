@@ -12,6 +12,10 @@ from .engines.harmony_analyzer import analyze_harmony
 from .engines.lyrics_extractor import extract_or_transcribe_lyrics
 from .engines.media_decoder import compute_audio_stats, decode_media_to_stereo_wav
 from .engines.stem_separator import separate_stems
+from .engines.streaming_separator import (
+    separate_streaming_to_wavs,
+    stream_mono_22k,
+)
 from .exporters import export_chords_to_midi, export_lyrics_to_lrc
 from .models import (
     AnalysisResult,
@@ -173,6 +177,44 @@ class EphemeralJobCoordinator:
         self._persist_ephemeral_state(updated)
         return updated
 
+    def _analyze_harmony_isolated(self, decoded, stem_res, job_dir: Path):
+        """Run harmony analysis in a child process so its CQT working set is released.
+
+        Falls back to in-process analysis if the worker cannot run.
+        """
+        import json
+        import logging
+
+        from .engines.harmony_serialize import deserialize_harmony
+        from .engines.isolated import run_worker
+        from .engines.harmony_analyzer import analyze_harmony
+
+        logger = logging.getLogger(__name__)
+        try:
+            proc = run_worker(
+                "app.engines.harmony_worker",
+                str(job_dir / "stems"),
+                str(decoded.sample_rate),
+                str(decoded.wav_path),
+            )
+            if proc.returncode == 0:
+                payload = json.loads(proc.stdout.strip().splitlines()[-1])
+                return deserialize_harmony(payload)
+            logger.warning(
+                "Isolated harmony worker failed (rc=%s): %s",
+                proc.returncode,
+                (proc.stderr or "")[-800:],
+            )
+        except Exception as exc:  # noqa: BLE001 - never fail a job over isolation
+            logger.warning("Isolated harmony worker crashed: %s", exc)
+
+        return analyze_harmony(
+            full_audio_stereo=decoded.audio,
+            stems=stem_res.stems,
+            sr=decoded.sample_rate,
+            stem_paths=stem_res.stem_paths,
+        )
+
     def _run_pipeline(
         self,
         job_id: str,
@@ -181,7 +223,7 @@ class EphemeralJobCoordinator:
         created_at: float,
         expires_at: float,
     ) -> None:
-        t_start = time.perf_counter()
+        """Run analysis in an isolated subprocess, streaming progress back to the API."""
         job = self.get_job(job_id)
         if job is None:
             return
@@ -190,120 +232,11 @@ class EphemeralJobCoordinator:
             return
 
         try:
-            job = self._update(job, status="processing", stage="Decoding audio/video stream with FFmpeg", progress=14)
-            original_wav = job_dir / "stems" / "original.wav"
-            decoded = decode_media_to_stereo_wav(
-                input_path=input_path,
-                output_wav_path=original_wav,
-                target_sr=44100,
-                max_duration_seconds=settings.max_duration_seconds,
+            result = self._run_pipeline_isolated(
+                job_id, job_dir, input_path, original_filename, expires_at
             )
-
-            job = self._update(
-                job,
-                stage="Separating vocals, drums, bass & accompaniment stems",
-                progress=36,
-            )
-            stem_res = separate_stems(
-                input_wav=original_wav,
-                audio=decoded.audio,
-                sr=decoded.sample_rate,
-                stems_dir=job_dir / "stems",
-            )
-
-            job = self._update(
-                job,
-                stage="Detecting BPM, beat grid, musical key & chord voicings",
-                progress=66,
-            )
-            key_info, tempo_info, chords = analyze_harmony(
-                full_audio_stereo=decoded.audio,
-                stems=stem_res.stems,
-                sr=decoded.sample_rate,
-            )
-
-            job = self._update(
-                job,
-                stage="Extracting & aligning synchronized vocal lyrics",
-                progress=84,
-            )
-            lyrics_info = extract_or_transcribe_lyrics(
-                metadata=decoded.metadata,
-                vocals_wav=stem_res.stem_paths["vocals"],
-                vocals_stereo=stem_res.stems["vocals"],
-                full_stereo=decoded.audio,
-                sr=decoded.sample_rate,
-            )
-
-            job = self._update(job, stage="Building waveform peaks & MIDI/LRC exports", progress=94)
-
-            title = decoded.metadata.title or Path(original_filename).stem.replace("_", " ").replace("-", " ").strip()
-            if not title:
-                title = "Untitled Track"
-
-            # Compute stem stats & normalized waveform envelopes
-            raw_stats: dict[StemName, tuple[float, float, float, list[float]]] = {}
-            raw_stats["original"] = compute_audio_stats(decoded.audio)
-            stem_total_energy = 0.0
-            for sname in ("vocals", "drums", "bass", "other"):
-                st = compute_audio_stats(stem_res.stems[sname])
-                raw_stats[sname] = st  # type: ignore[index]
-                stem_total_energy += st[2]
-
-            stem_infos: dict[StemName, StemTrackInfo] = {}
-            for sname in ("original", "vocals", "drums", "bass", "other"):
-                rms_db, peak_db, energy, peaks = raw_stats[sname]  # type: ignore[index]
-                ratio = 1.0 if sname == "original" else round(energy / max(stem_total_energy, 1e-12), 4)
-                stem_infos[sname] = StemTrackInfo(  # type: ignore[index]
-                    name=sname,  # type: ignore[arg-type]
-                    label=STEM_LABELS[sname],  # type: ignore[index]
-                    url=f"/api/v1/jobs/{job_id}/audio/{sname}",
-                    download_url=f"/api/v1/jobs/{job_id}/audio/{sname}?download=1",
-                    rms_db=rms_db,
-                    peak_db=peak_db,
-                    energy_ratio=ratio,
-                    peaks=peaks,
-                )
-
-            # Pre-generate MIDI & LRC files
-            export_chords_to_midi(chords, tempo_info.bpm, job_dir / "exports" / "chords.mid", track_title=title)
-            export_lyrics_to_lrc(lyrics_info, job_dir / "exports" / "lyrics.lrc", title=title)
-
-            # Remove raw upload once normalized stems exist to save temporary disk space
-            if input_path.exists() and input_path != original_wav:
-                input_path.unlink(missing_ok=True)
-
-            elapsed = round(time.perf_counter() - t_start, 2)
-            analysis = AnalysisResult(
-                job_id=job_id,
-                title=title,
-                original_filename=original_filename,
-                duration_seconds=round(decoded.duration_seconds, 3),
-                sample_rate=decoded.sample_rate,
-                channels=decoded.original_channels,
-                expires_at=expires_at,
-                retention_seconds=self.storage.retention_seconds,
-                key=key_info,
-                tempo=tempo_info,
-                chords=chords,
-                lyrics=lyrics_info,
-                stems=stem_infos,
-                midi_export_url=f"/api/v1/jobs/{job_id}/export/midi",
-                lrc_export_url=f"/api/v1/jobs/{job_id}/export/lrc",
-                bundle_export_url=f"/api/v1/jobs/{job_id}/export/bundle.zip",
-                provenance=EngineProvenance(
-                    decoder=decoded.decoder_name,
-                    stem_engine=stem_res.engine_name,
-                    stem_engine_tier=stem_res.engine_tier,
-                    stem_note=stem_res.note,
-                    harmony_engine="Librosa Tuned CQT + Bass-CQT + 120-State Viterbi HMM + Krumhansl/Temperley Key",
-                    lyrics_engine=lyrics_info.engine_label,
-                    processing_seconds=elapsed,
-                ),
-            )
-
-            self._update(job, status="completed", stage="Ready", progress=100, result=analysis)
-        except Exception as exc:
+            self._update(job, status="completed", stage="Ready", progress=100, result=result)
+        except Exception as exc:  # noqa: BLE001 - surfaced to the client as a failed job
             self._update(
                 job,
                 status="failed",
@@ -311,3 +244,101 @@ class EphemeralJobCoordinator:
                 progress=100,
                 error=str(exc),
             )
+
+    def _run_pipeline_isolated(self, job_id, job_dir, input_path, original_filename, expires_at):
+        """Spawn the pipeline worker and relay its progress events.
+
+        Falls back to running in-process if the worker cannot start, so a constrained
+        environment still produces results (just with higher peak memory).
+        """
+        import logging
+        import os
+        import subprocess
+
+        from .engines.isolated import _THREAD_ENV, backend_python
+        from .models import AnalysisResult
+
+        logger = logging.getLogger(__name__)
+        cmd = [
+            backend_python(),
+            "-m",
+            "app.pipeline_worker",
+            job_id,
+            str(input_path),
+            original_filename,
+            str(expires_at),
+            str(self.storage.retention_seconds),
+        ]
+        env = dict(os.environ)
+        env.update(_THREAD_ENV)
+        env["MALLOC_ARENA_MAX"] = env.get("MALLOC_ARENA_MAX", "2")
+        backend_root = str(Path(__file__).resolve().parents[1])
+        env["PYTHONPATH"] = backend_root + (
+            os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else ""
+        )
+
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=env,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Could not spawn pipeline worker (%s); running in-process", exc)
+            return self._run_pipeline_in_process(
+                job_id, input_path, original_filename, expires_at
+            )
+
+        result_payload = None
+        error_message = None
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            kind = event.get("type")
+            current = self.get_job(job_id)
+            if current is None:  # job was deleted mid-run
+                proc.terminate()
+                raise RuntimeError("Job was removed while processing.")
+            if kind == "stage":
+                self._update(
+                    current,
+                    status="processing",
+                    stage=event.get("label"),
+                    progress=event.get("progress"),
+                )
+            elif kind == "result":
+                result_payload = event.get("result")
+            elif kind == "error":
+                error_message = event.get("error")
+
+        returncode = proc.wait()
+        stderr = (proc.stderr.read() if proc.stderr else "") or ""
+
+        if result_payload is None:
+            detail = error_message or stderr.strip().splitlines()[-1:] or f"exit {returncode}"
+            if returncode != 0:
+                logger.warning("Pipeline worker failed: %s", stderr[-1200:])
+            raise RuntimeError(str(detail[0] if isinstance(detail, list) else detail))
+
+        return AnalysisResult.model_validate(result_payload)
+
+    def _run_pipeline_in_process(self, job_id, input_path, original_filename, expires_at):
+        from .models import AnalysisResult
+        from .pipeline import run_pipeline
+
+        result = run_pipeline(
+            job_id=job_id,
+            input_path=input_path,
+            original_filename=original_filename,
+            expires_at=expires_at,
+            retention_seconds=self.storage.retention_seconds,
+        )
+        return AnalysisResult.model_validate(result.model_dump())

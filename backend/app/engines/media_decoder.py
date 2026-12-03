@@ -37,10 +37,70 @@ class EmbeddedMetadata:
     unsynced_lyrics: str = ""
 
 
+class BlockAudio:
+    """Lazy, memory-bounded view of a decoded WAV file.
+
+    Holds no PCM in RAM: every access streams from disk. Analysis code folds this to
+    mono block-wise, so a 10-minute upload never materialises hundreds of MB at once.
+    Supports the small subset of ndarray behaviour the pipeline needs:
+    ``shape``, ``ndim``, ``__len__``, ``__getitem__`` (slice of samples -> (2, n) array)
+    and ``mono()`` for block-wise downmix.
+    """
+
+    def __init__(self, wav_path: Path) -> None:
+        self.wav_path = wav_path
+        info = sf.info(str(wav_path))
+        self.sample_rate = int(info.samplerate)
+        self.channels = int(info.channels)
+        self.frames = int(info.frames)
+
+    @property
+    def shape(self) -> tuple[int, int]:
+        return (self.channels, self.frames)
+
+    @property
+    def ndim(self) -> int:
+        return 2
+
+    def __len__(self) -> int:
+        return self.frames
+
+    def __getitem__(self, item):
+        if not isinstance(item, slice):
+            raise TypeError("BlockAudio only supports sample slices")
+        start = 0 if item.start is None else int(item.start)
+        stop = self.frames if item.stop is None else int(item.stop)
+        start = max(0, start)
+        stop = min(self.frames, stop)
+        if stop <= start:
+            return np.zeros((self.channels, 0), dtype=np.float32)
+        data, _ = sf.read(
+            str(self.wav_path),
+            start=start,
+            stop=stop,
+            dtype="float32",
+            always_2d=True,
+        )
+        return np.ascontiguousarray(data.T)
+
+    def mono(self, block_frames: int = 1 << 20) -> np.ndarray:
+        """Fold to mono using a float32 accumulator (bounded peak memory)."""
+        mono = np.zeros(self.frames, dtype=np.float32)
+        with sf.SoundFile(str(self.wav_path)) as fh:
+            pos = 0
+            while pos < self.frames:
+                block = fh.read(block_frames, dtype="float32", always_2d=True)
+                if block.shape[0] == 0:
+                    break
+                mono[pos : pos + block.shape[0]] = block.mean(axis=1)
+                pos += block.shape[0]
+        return mono
+
+
 @dataclass
 class DecodedMedia:
     wav_path: Path
-    audio: np.ndarray  # shape (2, N), float32 in [-1, 1]
+    audio: BlockAudio  # lazy (2, N) float32 view backed by the WAV on disk
     sample_rate: int
     duration_seconds: float
     original_channels: int
@@ -203,15 +263,26 @@ def decode_media_to_stereo_wav(
         stereo = np.concatenate(chunks, axis=-1)[:, :max_samples].astype(np.float32)
         sf.write(str(output_wav_path), stereo.T, target_sr, subtype="PCM_16")
 
-    data, sr = sf.read(str(output_wav_path), dtype="float32", always_2d=True)
-    if data.shape[0] == 0:
+    info = sf.info(str(output_wav_path))
+    sr = int(info.samplerate)
+    if info.frames == 0:
         raise ValueError("Decoded audio stream is empty.")
-    if data.shape[1] == 1:
-        stereo_audio = np.vstack([data[:, 0], data[:, 0]])
-    else:
-        stereo_audio = data[:, :2].T.copy()
+    if info.channels == 1:
+        # Up-mix mono to stereo on disk (streamed) so every downstream stage sees 2 channels.
+        tmp_stereo = output_wav_path.with_suffix(".stereo.wav")
+        with sf.SoundFile(str(output_wav_path)) as src, sf.SoundFile(
+            str(tmp_stereo), "w", samplerate=sr, channels=2, subtype="PCM_16"
+        ) as dst:
+            while True:
+                block = src.read(1 << 18, dtype="float32", always_2d=True)
+                if block.shape[0] == 0:
+                    break
+                dst.write(np.repeat(block, 2, axis=1))
+        tmp_stereo.replace(output_wav_path)
+        info = sf.info(str(output_wav_path))
 
-    duration = float(stereo_audio.shape[1]) / float(sr)
+    stereo_audio = BlockAudio(output_wav_path)
+    duration = float(stereo_audio.frames) / float(sr)
     if duration < 0.25:
         raise ValueError("Audio clip is too short to analyze (< 0.25 seconds).")
 
@@ -226,9 +297,14 @@ def decode_media_to_stereo_wav(
     )
 
 
-def compute_audio_stats(audio: np.ndarray, num_peaks: int = 360) -> tuple[float, float, float, list[float]]:
-    """Return (rms_db, peak_db, total_energy, normalized_peaks)."""
-    mono = np.mean(audio, axis=0) if audio.ndim == 2 else audio
+def compute_audio_stats(
+    audio: np.ndarray | BlockAudio, num_peaks: int = 360
+) -> tuple[float, float, float, list[float]]:
+    """Return (rms_db, peak_db, total_energy, normalized_peaks). Accepts ndarray or BlockAudio."""
+    if isinstance(audio, BlockAudio):
+        mono = audio.mono()
+    else:
+        mono = np.mean(audio, axis=0) if audio.ndim == 2 else audio
     n = len(mono)
     if n == 0:
         return -96.0, -96.0, 0.0, [0.0] * num_peaks

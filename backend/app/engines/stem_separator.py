@@ -17,7 +17,9 @@ from ..config import settings
 
 @dataclass
 class StemSeparationResult:
-    stems: dict[str, np.ndarray]  # keys: vocals, drums, bass, other; each (2, N) float32
+    # keys: vocals, drums, bass, other. Memory-backed arrays for the neural engines,
+    # or lazily file-backed BlockAudio views for the streaming DSP engine.
+    stems: dict[str, np.ndarray | "BlockAudio"]  # noqa: F821
     stem_paths: dict[str, Path]
     engine_name: str
     engine_tier: Literal["neural_gpu_or_cpu", "dsp_cpu_lightweight"]
@@ -226,14 +228,49 @@ def _separate_with_dsp_repet_hpss(audio: np.ndarray, sr: int) -> dict[str, np.nd
     return stems
 
 
+def _run_separation_worker(input_wav: Path, stems_dir: Path, sr: int) -> dict[str, Path]:
+    """Separate in a short-lived subprocess; falls back to in-process on failure."""
+    import json
+    import logging
+
+    from .isolated import run_worker
+
+    try:
+        proc = run_worker(
+            "app.engines.separate_worker",
+            str(input_wav),
+            str(stems_dir),
+            str(sr),
+        )
+        if proc.returncode == 0:
+            payload = json.loads(proc.stdout.strip().splitlines()[-1])
+            resolved = {name: Path(path) for name, path in payload.items()}
+            if all(p.exists() for p in resolved.values()):
+                return resolved
+        logging.getLogger(__name__).warning(
+            "Isolated separator failed (rc=%s): %s", proc.returncode, (proc.stderr or "")[-800:]
+        )
+    except Exception as exc:  # noqa: BLE001 - any worker problem falls back in-process
+        logging.getLogger(__name__).warning("Isolated separator crashed: %s", exc)
+
+    return separate_streaming_to_wavs(input_wav, stems_dir, sr)
+
+
 def separate_stems(
     input_wav: Path,
-    audio: np.ndarray,
+    audio: np.ndarray | None,
     sr: int,
     stems_dir: Path,
 ) -> StemSeparationResult:
-    """Run 4-stem separation using the best available open-source engine."""
-    target_samples = audio.shape[1]
+    """Run 4-stem separation using the best available open-source engine.
+
+    The CPU DSP engine streams the file block-by-block to disk, so ``audio`` may be
+    ``None`` and peak RAM stays flat for long tracks.
+    """
+    from .streaming_separator import separate_streaming_to_wavs
+    from .media_decoder import BlockAudio
+
+    target_samples = audio.shape[1] if audio is not None else sf.info(str(input_wav)).frames
     pref = settings.stem_backend.lower()
 
     stems: dict[str, np.ndarray] | None = None
@@ -244,7 +281,7 @@ def separate_stems(
         "For studio neural isolation on self-hosted GPU/high-RAM servers, enable Demucs (htdemucs) or BS-RoFormer."
     )
 
-    if pref in ("auto", "demucs") and has_demucs_ready():
+    if pref in ("auto", "demucs") and audio is not None and has_demucs_ready():
         try:
             stems = _separate_with_demucs(input_wav, stems_dir, target_samples, sr)
             engine_name = "Meta Demucs v4 (htdemucs)"
@@ -254,9 +291,20 @@ def separate_stems(
             note = f"Demucs unavailable ({exc}); fell back cleanly to CPU STFT Wiener separator."
 
     if stems is None:
-        stems = _separate_with_dsp_repet_hpss(audio, sr)
+        # Streaming path in an isolated child process: identical maths, and all of the
+        # FFT buffers are handed back to the OS when the worker exits, so a long song
+        # can never inflate the long-lived API server.
+        stem_paths = _run_separation_worker(input_wav, stems_dir, sr)
+        stems = {name: BlockAudio(path) for name, path in stem_paths.items()}
+        return StemSeparationResult(
+            stems=stems,
+            stem_paths=stem_paths,
+            engine_name=engine_name,
+            engine_tier=engine_tier,
+            note=note,
+        )
 
-    stem_paths: dict[str, Path] = {}
+    stem_paths = {}
     for name, stem_audio in stems.items():
         out_path = stems_dir / f"{name}.wav"
         sf.write(str(out_path), np.clip(stem_audio.T, -1.0, 1.0), sr, subtype="PCM_16")

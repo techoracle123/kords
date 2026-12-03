@@ -302,8 +302,9 @@ def extract_or_transcribe_lyrics(
             lines=lines,
         )
 
-    vocals_mono = np.mean(vocals_stereo, axis=0)
-    mix_mono = np.mean(full_stereo, axis=0)
+    # Fold to mono blockwise when handed a file-backed (streaming) stem.
+    vocals_mono = vocals_stereo.mono() if hasattr(vocals_stereo, "mono") else np.mean(vocals_stereo, axis=0)
+    mix_mono = full_stereo.mono() if hasattr(full_stereo, "mono") else np.mean(full_stereo, axis=0)
     is_instrumental, phrases = _detect_vocal_phrases(vocals_mono, mix_mono, sr)
 
     # 2. Embedded unsynchronized lyrics aligned across active vocal phrases

@@ -5,7 +5,8 @@ ARG INSTALL_NEURAL_MODELS=0
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     SOUNDBIRDY_TEMP_DIR=/tmp/soundbirdy_jobs \
-    SOUNDBIRDY_RETENTION_SECONDS=3600
+    SOUNDBIRDY_RETENTION_SECONDS=3600 \
+    MALLOC_ARENA_MAX=2
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \

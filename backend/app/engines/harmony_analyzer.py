@@ -262,24 +262,50 @@ def _build_voicing(
 
 
 def analyze_harmony(
-    full_audio_stereo: np.ndarray,
-    stems: dict[str, np.ndarray],
+    full_audio_stereo,
+    stems: dict,
     sr: int,
+    stem_paths: dict | None = None,
 ) -> tuple[KeyAnalysis, TempoAnalysis, list[ChordSegment]]:
-    """Analyze musical key, BPM/beat grid, and beat-synchronized chord progression."""
+    """Analyze musical key, BPM/beat grid, and beat-synchronized chord progression.
+
+    Works with in-memory arrays or file-backed streaming stems. When ``stem_paths`` is
+    supplied the 22.05 kHz analysis signals are built blockwise from disk, so no
+    full-rate buffers are allocated for long uploads.
+    """
     duration = float(full_audio_stereo.shape[1]) / float(sr)
-
-    # Combine harmonic stems (exclude percussive drums so chords & key stay rock-clean)
-    harm_stereo = stems["vocals"] + stems["bass"] + stems["other"]
-    harm_mono = np.mean(harm_stereo, axis=0)
-    full_mono = np.mean(full_audio_stereo, axis=0)
-    drums_mono = np.mean(stems["drums"], axis=0)
-
     analysis_sr = 22050
-    harm_22k = librosa.resample(harm_mono, orig_sr=sr, target_sr=analysis_sr)
-    full_22k = librosa.resample(full_mono, orig_sr=sr, target_sr=analysis_sr)
-    drums_22k = librosa.resample(drums_mono, orig_sr=sr, target_sr=analysis_sr)
-    bass_22k = librosa.resample(np.mean(stems["bass"], axis=0), orig_sr=sr, target_sr=analysis_sr)
+
+    if stem_paths:
+        from .streaming_separator import stream_mono_22k
+
+        resampled = stream_mono_22k(stem_paths, sr, analysis_sr)
+        bass_22k = resampled["bass"]
+        drums_22k = resampled["drums"]
+        # Harmonic content = vocals + bass + accompaniment (drums excluded elsewhere too).
+        n = max(len(resampled[k]) for k in ("vocals", "bass", "other"))
+        harm_22k = np.zeros(n, dtype=np.float32)
+        for k in ("vocals", "bass", "other"):
+            v = resampled[k]
+            harm_22k[: len(v)] += v
+        if hasattr(full_audio_stereo, "mono"):
+            full_mono = full_audio_stereo.mono()
+            full_22k = librosa.resample(full_mono, orig_sr=sr, target_sr=analysis_sr)
+        else:
+            full_22k = librosa.resample(
+                np.mean(full_audio_stereo, axis=0), orig_sr=sr, target_sr=analysis_sr
+            )
+    else:
+        # Combine harmonic stems (exclude percussive drums so chords & key stay rock-clean)
+        harm_stereo = stems["vocals"] + stems["bass"] + stems["other"]
+        harm_mono = np.mean(harm_stereo, axis=0)
+        full_mono = np.mean(full_audio_stereo, axis=0)
+        drums_mono = np.mean(stems["drums"], axis=0)
+
+        harm_22k = librosa.resample(harm_mono, orig_sr=sr, target_sr=analysis_sr)
+        full_22k = librosa.resample(full_mono, orig_sr=sr, target_sr=analysis_sr)
+        drums_22k = librosa.resample(drums_mono, orig_sr=sr, target_sr=analysis_sr)
+        bass_22k = librosa.resample(np.mean(stems["bass"], axis=0), orig_sr=sr, target_sr=analysis_sr)
 
     # 1. Tempo & Beat Grid
     tempo = detect_tempo_and_beats(full_22k, drums_22k, analysis_sr, duration)
