@@ -1,0 +1,183 @@
+# Backend-free migration plan
+
+Status: **plan of record**, written after the piano and separation proofs of concept were
+measured in a real browser. Every claim below is marked with how it was established.
+
+Legend: **[measured]** = executed in this sandbox and reproduced; **[ported]** = upstream
+behaviour read from source; **[untested]** = reasoned but not yet executed here.
+
+---
+
+## 1. Where the product stands
+
+The current build is a Next.js frontend plus a FastAPI backend that performs every heavy
+operation server-side:
+
+| Capability | Today | Depends on | Browser replacement |
+| --- | --- | --- | --- |
+| Audio/video decode | `ffmpeg` subprocess | FFmpeg binary | `AudioContext.decodeAudioData` + WebCodecs **[measured]** |
+| Stem separation | Demucs (PyTorch) worker | Python, torch, GPU | HT-Demucs via ONNX Runtime Web **[measured]** |
+| BPM / beats | `librosa.beat` | librosa, numpy | TypeScript onset + comb-filter tempo **[planned]** |
+| Key | Krumhansl-Schmuckler chroma | librosa, numpy | TypeScript chroma + templates **[planned]** |
+| Chords | template matching over chroma | librosa, numpy | TypeScript, same algorithm **[planned]** |
+| Lyrics | extraction engine | server models | experimental, unchanged scope **[planned]** |
+| Storage | PostgreSQL + Redis + files | server | IndexedDB + Cache Storage **[measured]** |
+| Auth | accounts | server | removed |
+| Piano sound | browser synth (oscillator) | none | sampled CC BY grand piano **[measured]** |
+
+The two items that were genuinely risky are both now proven. The rest is porting.
+
+---
+
+## 2. Proof of concept results
+
+### 2.1 Sampled grand piano — working
+
+- Source: **Salamander Grand Piano v3** (Yamaha C5, Alexander Holm, **CC BY 3.0**),
+  redistributed via `tambien/Piano`. Licence obligations are recorded in
+  `frontend/public/piano/LICENSE.md` and shown in the instrument panel.
+- Derived subset shipped: 3 velocity layers (source layers 3/8/14 of 16) over the
+  30 sampled keys, trimmed to 9 s, plus 68 damper-release samples and pedal noise.
+  **7.4 MB / 160 files.** **[measured]**
+- Measured in Chromium against the static export:
+  - C4 decodes to a measured pitch of **264.1 Hz** (C4 = 261.63 Hz, +1.5% windowing). **[measured]**
+  - Dynamic layers are acoustically distinct, not gain-scaled: soft strike zero-crossing
+    rate **21.9**, hard strike **28.0**; peak 0.14 vs 0.48. **[measured]**
+  - 4-note chord ⇒ **4 voices**; all released ⇒ **0 voices**. **[measured]**
+  - Sustain pedal holds a released note (**1 voice**) and damps it on pedal-up (**0**). **[measured]**
+  - 126 sample buffers loaded, full library, no console errors. **[measured]**
+  - `AudioContext` reports `baseLatency` **10 ms**. **[measured]**
+- Key geometry: white keys 48.5 × 270 px (5.6:1), black keys **58% width, 61% length**. **[measured]**
+
+### 2.2 Stem separation — working in the browser
+
+- Model: **htdemucs_6s** (Défossez et al., Meta AI, MIT), exported to ONNX and split into
+  32 pieces at module boundaries; bundle published by StemStudio. Bundle is
+  **143,411,590 bytes**, sha256 `4df9bbbe…d410773`, verified byte-for-byte here. **[measured]**
+- Pipeline implemented in the app: bundle parse → sha256 pin → Cache Storage → per-piece
+  `InferenceSession` → STFT/iSTFT → windowed inference → stems. **[measured]**
+- Contract recovered from the graph: input `[1, 2, 343980]` (7.8 s stereo), spectrogram
+  `[2, 2048, 337, 2]`, output `[1, 6, 2, N]`. **[measured]**
+- End-to-end run on an 8.0 s test mix, Chromium headless, **2 cores, no WebGPU**:
+  - inference **54.05 s**, real-time factor **6.76×**, **13 MB** peak JS heap **[measured]**
+  - four stems produced; energy conservation **91%** of the input (correct — the model's
+    residual is not distributed into stems) **[measured]**
+  - bass stem RMS 0.254 vs vocals 0.0009, matching the synthetic input **[measured]**
+
+Implication: separation **works**, but on a 2-core CPU without WebGPU it is **~7× slower
+than real time** — a 3-minute song takes about 18 minutes. This is the single most
+important performance number in the project, and it must be surfaced honestly in the UI
+rather than hidden behind a spinner.
+
+### 2.3 What is still not verified
+
+- **WebGPU inference speed.** WebGPU is present but only backed by a software adapter in
+  this sandbox, so no speedup could be measured. The piece bundle was exported for the
+  WASM backend; GPU speedup on real hardware is **[untested]**.
+- **Long-track stability.** Only 8 s was run end-to-end. The windowed design keeps memory
+  flat by construction, but this needs a 3–5 minute run on real hardware **[untested]**.
+- **Threaded WASM.** The static server here does not send COOP/COEP, so ORT ran single
+  threaded. Cloudflare Pages `_headers` already sets both; multi-thread speedup on Pages is
+  **[untested]** pending deployment.
+- **FFmpeg.wasm fallback** for formats Chromium cannot decode natively **[untested]**.
+
+---
+
+## 3. Target architecture
+
+```
+                     static export (Cloudflare Pages, $0)
+┌──────────────────────────────────────────────────────────────────┐
+│  UI (React, client components only)                              │
+│   ├─ workspace: import, project list, exports                    │
+│   ├─ instrument: sampled piano, chord/hand view                  │
+│   └─ analysis: waveform, stems, chords, BPM/key                  │
+├──────────────────────────────────────────────────────────────────┤
+│  Web Workers                                                     │
+│   ├─ separation.worker   HT-Demucs pieces + STFT                 │
+│   ├─ analysis.worker     BPM, key, chords, onset                 │
+│   └─ decode.worker       decodeAudioData / WebCodecs             │
+├──────────────────────────────────────────────────────────────────┤
+│  Storage: IndexedDB (projects, analysis, stems)                  │
+│           Cache Storage (model bundle, piano library)            │
+├──────────────────────────────────────────────────────────────────┤
+│  Audio graph: stems → mixer → master → out                       │
+│               instrument (sampler) → reverb → master             │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+No server routes, no database, no accounts, no upload. The only network requests the app
+ever makes are for **models and samples** (pinned by hash) and nothing else.
+
+### Cloudflare Pages constraints that shaped this
+
+| Limit | Value | Consequence |
+| --- | --- | --- |
+| File size | 25 MiB | The 143 MB model **cannot** be committed; it must be hosted externally and fetched, or re-split below 25 MiB per file if it must live on Pages. |
+| Builds | 500/month (free) | Fine. |
+| Bandwidth | unlimited (free) | Fine, but 143 MB per first-time user is heavy — hence caching + hash pinning. |
+| Functions | 10 ms CPU | Unusable for DSP; confirms browser-only compute. |
+
+**Open decision:** where the model bundle is hosted. Options: (a) an external object store
+(Cloudflare R2 has a free tier, still $0 but needs an account), (b) re-split the bundle into
+six ≤25 MiB parts served from the same Pages project (no extra account, but 143 MB counts
+against the Pages project's size, not its bandwidth), (c) require the user to select a local
+model file once. Option (b) matches the "$0 and no accounts" constraint best and keeps the
+whole product on one domain; the download path already supports multiple mirrors.
+
+---
+
+## 4. Work breakdown
+
+Ordered so that each phase is shippable and honestly labelled.
+
+### Phase 1 — analysis port (no new infrastructure)
+- Port `harmony_analyzer.py` to `frontend/src/lib/analysis/`: chroma (CQT-ish via STFT),
+  Krumhansl-Schmuckler key templates, tempo by onset autocorrelation + comb filtering,
+  chord templates with the same smoothing/sectioning logic.
+- Run in `analysis.worker`, stream progress per window.
+- Accept the port only when TS output matches Python output on the same WAV within a stated
+  tolerance (chords identical, BPM within ±2, key identical). **This is the acceptance gate.**
+
+### Phase 2 — workspace and projects
+- IndexedDB schema: `projects`, `assets` (audio blobs), `analysis`, `stems`, `settings`.
+- Project backup/import as a single `.soundbirdy` file (zip of the above).
+- Quota detection via `navigator.storage.estimate()`, with honest numbers in the UI.
+
+### Phase 3 — the desktop-grade workspace UI
+- Replace the current `page.tsx` (1,207 lines) with the design system now committed:
+  graphite chassis, engraved labels, one amber accent.
+- The piano is not a widget in a sidebar; it gets the instrument room treatment that is
+  already built and measured.
+- Every control states what it is for; no decorative panels.
+
+### Phase 4 — playback and practice
+- Synchronised stem playback with per-stem gain/mute/solo, from decoded AudioBuffers.
+- Chord timeline drives the piano; left/right-hand voicing already implemented.
+- Practice controls: tempo, loop, count-in, per-stem focus.
+
+### Phase 5 — exports
+- **Legitimately exportable:** stems as WAV, analysis as JSON, piano performance as MIDI,
+  project backup.
+- **Not possible in a static browser app without extra work:** muxing to MP4 needs a muxer
+  (FFmpeg.wasm or a WASM muxer). Contract: export WAV/JSON first; video muxing only if the
+  fallback path is finished and tested.
+
+### Phase 6 — removal of the backend
+- Delete `backend/`, `src/app/api/`, the API proxy, `apiBase.ts`, and the api tests in one
+  commit, after Phase 1's gate passes.
+- README rewritten around the single deployable.
+
+---
+
+## 5. Honest limitations to keep visible in the product
+
+1. Separation speed is hardware-bound: **6.8× real time on 2 CPU cores without WebGPU**.
+   The UI must estimate duration from measured throughput and say so.
+2. Six stems are offered by the model; guitar and piano stems are weaker than the four main
+   ones and must not be presented as equal fidelity.
+3. Lyrics remain experimental. The UI already labels them as such; keep that.
+4. WebGPU availability is a detector, not an assumption. The PoC page reports what it
+   actually found.
+5. The piano is a Yamaha C5 recorded by Alexander Holm — it is not, and must never be
+   described as, a Nord instrument.
