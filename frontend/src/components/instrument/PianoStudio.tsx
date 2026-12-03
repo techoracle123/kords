@@ -27,6 +27,7 @@ const KEY_MAP: Record<string, number> = {
 const DEFAULT_LOW = 36; // C2
 const WHITE_KEYS_VISIBLE = 22;
 
+
 export interface PianoStudioProps {
   /** Notes to highlight as the current chord. */
   chordNotes?: number[];
@@ -41,6 +42,9 @@ export interface PianoStudioProps {
   chordLabel?: string | null;
   /** Called on first user interaction so the host can start loading samples early. */
   onFirstTouch?: () => void;
+  /** Sound the chord as it changes (song playback / practice), not just light it up. */
+  followChords?: boolean;
+  onFollowChange?: (on: boolean) => void;
 }
 
 export function PianoStudio({
@@ -54,6 +58,8 @@ export function PianoStudio({
   compact = false,
   chordLabel = null,
   onFirstTouch,
+  followChords = false,
+  onFollowChange,
 }: PianoStudioProps) {
   const pianoRef = useRef<GrandPiano | null>(null);
   const [ready, setReady] = useState(false);
@@ -141,6 +147,18 @@ export function PianoStudio({
     });
   }, []);
 
+  /** Same, for a whole chord. */
+  const markActiveMany = useCallback((notes: Iterable<number>, on: boolean) => {
+    setActive((prev) => {
+      const next = new Set(prev);
+      for (const midi of notes) {
+        if (on) next.add(midi);
+        else next.delete(midi);
+      }
+      return next;
+    });
+  }, []);
+
   const handleNoteOn = useCallback(
     (midi: number, vel: number) => {
       void (async () => {
@@ -160,6 +178,36 @@ export function PianoStudio({
     },
     [markActive]
   );
+
+  // ------------------------------------------------- chord follow
+  // Optional by default: an instrument that plays itself is a demo, not an instrument.
+  // When on, each new chord sounds and releases on its own, which is what makes playing
+  // along with a loop useful.
+  const lastFollowed = useRef<number[] | null>(null);
+  useEffect(() => {
+    if (!followChords || chordNotes.length === 0) return;
+    const key = chordNotes.join(",");
+    if (lastFollowed.current?.join(",") === key) return;
+    lastFollowed.current = chordNotes;
+
+    let cancelled = false;
+    void (async () => {
+      const piano = await ensurePiano();
+      if (cancelled) return;
+      piano.setSustain(true);
+      for (const midi of chordNotes) piano.noteOn(midi, 78);
+      markActiveMany(chordNotes, true);
+    })();
+
+    return () => {
+      cancelled = true;
+      // Release the previous chord when the next one arrives or the option is turned off.
+      for (const midi of chordNotes) pianoRef.current?.noteOff(midi);
+      pianoRef.current?.setSustain(false);
+      markActiveMany(chordNotes, false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followChords, chordNotes.join(",")]);
 
   // ------------------------------------------------- computer keyboard
   useEffect(() => {
@@ -299,6 +347,16 @@ export function PianoStudio({
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: voices > 0 ? "#d8a657" : "#3a404b" }} />
               <span className="tabular text-2xs text-paper-muted">{voices} voices</span>
             </div>
+            <button
+              type="button"
+              onClick={() => onFollowChange?.(!followChords)}
+              data-active={followChords}
+              className="toggle-pill"
+              aria-pressed={followChords}
+              title="Play each chord on the piano as the music moves through it"
+            >
+              Follow
+            </button>
             <button
               type="button"
               onClick={() => setComputerKeys((v) => !v)}

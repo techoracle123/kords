@@ -52,6 +52,7 @@ export function StudioWorkspace() {
   const [lyricsRaw, setLyricsRaw] = useState("");
   const [lyricsSource, setLyricsSource] = useState<"none" | "lrc" | "text">("none");
   const [playhead, setPlayhead] = useState(0);
+  const [followChords, setFollowChords] = useState(false);
 
   const analysisRef = useRef<AnalysisClient | null>(null);
   const separationRef = useRef<SeparationClient | null>(null);
@@ -545,6 +546,8 @@ export function StudioWorkspace() {
         chordNotes={chord?.midiNotes ?? []}
         rootNote={chord ? 60 + (chord.rootPc % 12) : null}
         chordLabel={chord?.label ?? null}
+        followChords={followChords}
+        onFollowChange={setFollowChords}
         preferFlats={analysis?.key.root.includes("b") ?? false}
       />
     </main>
