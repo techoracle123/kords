@@ -14,7 +14,7 @@ grand piano. **No account, no server, no upload** — your audio never leaves th
 | **Stem separation** | HT-Demucs 6-stem model running in the browser via ONNX Runtime Web (WebGPU, WASM fallback). Vocals, drums, bass, other, plus guitar/piano stems from the model. |
 | **Multi-stem playback** | All stems start on one AudioContext clock, so they are sample-locked. Per-stem level, mute, solo, scrub, mixdown. |
 | **Grand piano** | 3-velocity-layer sampled Yamaha C5 (Salamander Grand Piano v3, CC BY 3.0), real damper-release samples, sustain pedal, convolution reverb. Mouse, touch and computer keyboard. |
-| **Practice** | Loop a chord or a range of chords, slow down to 50% **without changing the pitch**, count in, click on the track's own grid. Works with or without stems. |
+| **Practice** | Loop a chord or a range of chords, slow down to 50% **without changing the pitch**, count in, click on the track's own grid. Works with or without stems. Turn on **Follow** and the piano plays each chord as the music reaches it. |
 | **Lyrics** | Paste words or load an `.lrc` file and they follow the playhead. *Experimental:* timed from LRC stamps, or one line per bar for pasted text — never transcribed. |
 | **Projects** | Saved locally in IndexedDB. Survives reloads. Export/import backups; export chords as MIDI. |
 
