@@ -114,6 +114,16 @@ Three bugs worth recording, because they are the ones that would have shipped si
   `headless:'shell'` Chromium **cannot** be cross-origin isolated (no site isolation),
   which is why the first threaded attempt silently stayed single-threaded.
 - **FFmpeg.wasm fallback** for formats Chromium cannot decode natively **[untested]**.
+  Chromium decoded both a WAV and a VP8/Opus WebM natively, so no test so far needs it.
+- **Native video decode** is now verified: a 376 KB WebM with VP8 video and Opus audio
+  produced 529 200 samples at 44.1 kHz (peak 0.9) and analysed to 120 BPM, C major and 13
+  chords, with no console errors. Video streams are decoded and discarded; only the audio
+  reaches the pipeline.
+- **Mobile keyboard composition.** At 390 px the 22-key layout is 14.6 px per white key.
+  Single touch, two simultaneous touches (a two-note chord) and a slide are all verified,
+  but 14.6 px is below Apple's 44 pt and Material's 48 dp target. A landscape layout, or a
+  scrollable keyboard with a wider key, is the honest next step rather than claiming the
+  current one is comfortable.
 
 ---
 
