@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { resolveBackendUrl } from "./apiBase";
 import {
   AnalysisResult,
   MixableStemName,
@@ -150,11 +151,11 @@ export function useMultiStemPlayer(
       // Probe server original URL if not all blobs cached
       if (!urls.original && analysis.stems?.original?.url) {
         try {
-          const headRes = await fetch(analysis.stems.original.url, { method: "HEAD" });
+          const headRes = await fetch(resolveBackendUrl(analysis.stems.original.url), { method: "HEAD" });
           if (headRes.ok) {
             for (const t of ALL_TRACKS) {
               if (!urls[t] && analysis.stems[t]?.url) {
-                urls[t] = analysis.stems[t].url;
+                urls[t] = resolveBackendUrl(analysis.stems[t].url);
               }
             }
           } else {

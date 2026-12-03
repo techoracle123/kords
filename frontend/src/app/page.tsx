@@ -55,6 +55,7 @@ import {
   transposeKeyAnalysis,
 } from "@/lib/musicTheory";
 import { useMultiStemPlayer } from "@/lib/useMultiStemPlayer";
+import { apiUrl } from "@/lib/apiBase";
 import { WaveformChordTimeline } from "@/components/WaveformChordTimeline";
 import { StemMixerPanel } from "@/components/StemMixerPanel";
 import { VirtualPiano } from "@/components/VirtualPiano";
@@ -110,12 +111,12 @@ export default function SoundbirdyWorkspacePage() {
 
   useEffect(() => {
     refreshLocalProjects();
-    fetch("/api/v1/capabilities")
+    fetch(apiUrl("/api/v1/capabilities"))
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => data && setCapabilities(data))
       .catch(() => {});
 
-    fetch("/api/v1/samples")
+    fetch(apiUrl("/api/v1/samples"))
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => Array.isArray(data) && setSamples(data))
       .catch(() => {});
@@ -175,7 +176,7 @@ export default function SoundbirdyWorkspacePage() {
     let cancelled = false;
     const timer = setInterval(async () => {
       try {
-        const res = await fetch(`/api/v1/jobs/${activeJob.job_id}`);
+        const res = await fetch(apiUrl(`/api/v1/jobs/${activeJob.job_id}`));
         if (!res.ok) throw new Error("Lost connection to analysis job.");
         const updated: JobResponse = await res.json();
         if (cancelled) return;
@@ -281,7 +282,7 @@ export default function SoundbirdyWorkspacePage() {
     formData.append("file", file);
 
     try {
-      const res = await fetch("/api/v1/jobs", {
+      const res = await fetch(apiUrl("/api/v1/jobs"), {
         method: "POST",
         body: formData,
       });
@@ -300,7 +301,7 @@ export default function SoundbirdyWorkspacePage() {
     setErrorBanner(null);
     player.pause();
     try {
-      const res = await fetch(`/api/v1/samples/${sampleId}`, { method: "POST" });
+      const res = await fetch(apiUrl(`/api/v1/samples/${sampleId}`), { method: "POST" });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         throw new Error(errJson.detail || "Could not start sample song");
@@ -368,7 +369,7 @@ export default function SoundbirdyWorkspacePage() {
       const tracks: StemName[] = ["original", "vocals", "drums", "bass", "other"];
       const fetched: Partial<Record<StemName, Blob>> = {};
       for (const t of tracks) {
-        const res = await fetch(analysis.stems[t].url);
+        const res = await fetch(apiUrl(analysis.stems[t].url));
         if (!res.ok) throw new Error(`Server audio for '${t}' has already expired.`);
         fetched[t] = await res.blob();
       }
@@ -1027,7 +1028,7 @@ export default function SoundbirdyWorkspacePage() {
                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                     {!player.usingVirtualSynthFallback && (
                       <a
-                        href={analysis.bundle_export_url}
+                        href={apiUrl(analysis.bundle_export_url)}
                         download
                         className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-3 py-2.5 font-bold text-slate-950 transition hover:bg-cyan-400"
                       >

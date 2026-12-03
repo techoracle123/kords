@@ -114,28 +114,53 @@ reclaimed). A home server or any $4–6/month VPS also works well.
 Two caveats: put the stack behind Caddy/nginx for TLS, and keep `SOUNDBIRDY_TEMP_DIR` on a
 volume with at least a few GB (or leave the compose `tmpfs` as-is for zero disk residue).
 
-### Option 2 — Split: free static frontend + the Python backend on a free compute host
+### Option 2 — Cloudflare Pages for the UI + the Python backend elsewhere (recommended split)
 
-- **Frontend** (`frontend/`): Vercel Hobby is free but **only for personal/non-commercial
-  use**, and 4.5 MB is the default request-body cap for functions. Our `/api/v1/*` route is
-  a streaming proxy, so uploads above 4.5 MB will fail there. Set
-  `BACKEND_INTERNAL_URL=https://your-backend.example.com` and either keep uploads small, or
-  host the frontend as a normal Node server (`frontend/Dockerfile`) next to the backend.
-- **Backend** needs a Docker-capable host with **≥ 1 GB RAM, comfortably 2 GB**. As of
-  December 2026 the free landscape is tighter than it used to be:
-  - **Hugging Face Spaces** — CPU Basic (2 vCPU / 16 GB) is free hardware, but creating a
-    *Docker* Space now requires a **paid PRO plan ($9/mo)**; free accounts may host only
-    Static or ZeroGPU Gradio Spaces. Also sleeps after 48 h idle, and a 1 GB upload +
-    long jobs are a poor fit.
-  - **Render free web service** — 512 MB RAM, 0.1 CPU, sleeps after 15 min. **Not enough**
-    memory for separation; it will be OOM-killed.
-  - **Fly.io** — no free tier for new organisations (2-hour trial). ~$2.19/month for a
-    256 MB machine; a 1 GB machine is a few dollars a month.
-  - **Railway / Koyeb / Northflank** — trial credits only, no permanent free Docker tier.
+**Cloudflare Pages cannot run Soundbirdy on its own.** It serves static files only; separation
+needs Python, FFmpeg and hundreds of MB of RAM. Pages Functions are capped at 128 MB memory
+and **10 ms CPU per request**, so the analysis engine can never run there. What Pages *is*
+excellent at is the UI: **unmetered free static bandwidth**, 500 builds/month, 25 MiB per file,
+20,000 files — our build is ~1 MB across 20 files.
 
-**Honest summary:** there is currently **no permanent, free, Docker-capable host with enough
-RAM** for real stem separation. The free paths that actually work are (a) Oracle Cloud Always
-Free, or (b) running it at home. Paid always-on hosting starts at roughly **$5/month**.
+So deploy in two parts:
+
+**1. Backend (Docker, anywhere with ≥ 1 GB RAM)** — Oracle Always Free, a VPS, or a home
+server, exposed over HTTPS:
+
+```bash
+docker compose up --build -d backend
+# then set the origin of your Pages site so browsers may call it:
+SOUNDBIRDY_CORS_ORIGINS=https://soundbirdy.pages.dev
+```
+
+**2. Frontend on Cloudflare Pages** — connect the repo and use these settings:
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | Next.js (Static HTML Export) |
+| Root directory | `frontend` |
+| Build command | `npm run build:static` |
+| Build output directory | `out` |
+| Environment variable | `NEXT_PUBLIC_API_BASE_URL=https://your-backend.example.com` |
+
+`npm run build:static` produces a plain `out/` folder (the Next.js `/api/v1/*` proxy route is
+excluded, since a static host cannot run it) and bakes the backend URL into the bundle, so the
+browser calls the API directly. `_headers` and `_redirects` in `frontend/public/` are carried
+into the export automatically.
+
+The backend already allows cross-origin audio: `Access-Control-Allow-Origin` is returned for
+the configured origins, and stem streaming keeps `206 Partial Content` + `Content-Range`, so
+playback and seeking work cross-origin. Verified end-to-end from a static origin.
+
+Deploy from the CLI instead, if you prefer:
+```bash
+cd frontend
+NEXT_PUBLIC_API_BASE_URL=https://your-backend.example.com npm run build:static
+npx wrangler pages deploy out --project-name soundbirdy
+```
+
+> **Do not set `NEXT_PUBLIC_API_BASE_URL` for the Docker/self-hosted build.** Leave it unset
+> and the UI talks to its own origin, which the Next.js server proxies to the backend.
 
 ### What cannot run for free, and what to do instead
 

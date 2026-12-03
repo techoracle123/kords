@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { resolveBackendUrl } from "@/lib/apiBase";
 import { Download, Disc3, Mic2, Drum, Waves, Music2, RotateCcw } from "lucide-react";
 import {
   MixableStemName,
@@ -233,7 +234,7 @@ export const StemMixerPanel: React.FC<StemMixerPanelProps> = ({
                   </button>
                   {!usingVirtualSynthFallback && info?.download_url && (
                     <a
-                      href={info.download_url}
+                      href={resolveBackendUrl(info.download_url)}
                       download
                       title={`Download ${title} WAV`}
                       className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-700 bg-studio-950 text-slate-300 transition hover:border-cyan-400 hover:text-cyan-300"
