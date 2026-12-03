@@ -267,12 +267,15 @@ Two bugs this phase produced and fixed, both now covered by tests:
 
 ## 5. Honest limitations to keep visible in the product
 
-1. Separation speed is hardware-bound: **5.8× real time on 2 CPU cores without WebGPU**
+1. **Lyrics are user-supplied, not transcribed.** There is no speech model in the bundle,
+   and there cannot be one without a server or a model download far larger than the stem
+   separator. The panel says "experimental" and explains that it aligns what you paste.
+   Do not describe this as lyric extraction.
+2. Separation speed is hardware-bound: **5.8× real time on 2 CPU cores without WebGPU**
    (46.5 s for an 8 s clip); the 16 s UI run took 45 s wall clock including the model load.
    The UI must estimate duration from measured throughput and say so.
-2. Six stems are offered by the model; guitar and piano stems are weaker than the four main
+3. Six stems are offered by the model; guitar and piano stems are weaker than the four main
    ones and must not be presented as equal fidelity.
-3. Lyrics remain experimental. The UI already labels them as such; keep that.
 4. WebGPU availability is a detector, not an assumption. The PoC page reports what it
    actually found.
 5. The piano is a Yamaha C5 recorded by Alexander Holm — it is not, and must never be

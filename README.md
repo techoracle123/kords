@@ -14,6 +14,8 @@ grand piano. **No account, no server, no upload** — your audio never leaves th
 | **Stem separation** | HT-Demucs 6-stem model running in the browser via ONNX Runtime Web (WebGPU, WASM fallback). Vocals, drums, bass, other, plus guitar/piano stems from the model. |
 | **Multi-stem playback** | All stems start on one AudioContext clock, so they are sample-locked. Per-stem level, mute, solo, scrub, mixdown. |
 | **Grand piano** | 3-velocity-layer sampled Yamaha C5 (Salamander Grand Piano v3, CC BY 3.0), real damper-release samples, sustain pedal, convolution reverb. Mouse, touch and computer keyboard. |
+| **Practice** | Loop a chord or a range of chords, slow down to 50% **without changing the pitch**, count in, click on the track's own grid. Works with or without stems. |
+| **Lyrics** | Paste words or load an `.lrc` file and they follow the playhead. *Experimental:* timed from LRC stamps, or one line per bar for pasted text — never transcribed. |
 | **Projects** | Saved locally in IndexedDB. Survives reloads. Export/import backups; export chords as MIDI. |
 
 ---
@@ -27,7 +29,8 @@ npm run dev          # http://localhost:3000
 ```
 
 First use of the piano downloads ~7.6 MB of samples; first use of separation downloads a
-143 MB model (once, hash-pinned, cached in Cache Storage). Analysis alone needs neither.
+143 MB model (once, hash-pinned, cached in Cache Storage). Analysis, practice and lyrics
+need neither.
 
 ### Static build and deploy
 
@@ -94,6 +97,9 @@ GPU acceleration** — a floor, not a typical machine.
 | Separation | 8 s clip | **54 s** single-thread / **46.5 s** on 2 threads | RTF 5.8×, 11 MB peak JS heap |
 | Separation | 12 s clip | **~35 s** inference | through the full UI, stems in the mixer |
 | Piano | — | **10 ms** `baseLatency` | 126 buffers cached, 4 voices verified for a 4-note chord |
+| Practice loop | 2 s chord at 75% | **2.7 s** per pass | exact 2 s ÷ 0.75; RMS 0.17 across five passes, no gap at the wrap |
+| Time stretch | 4 stems × 1 s loop | **112 ms** | WSOLA, once per tempo change, not per pass |
+| Touch input | 390×844 phone | **2 notes** | simultaneous touches verified via CDP events |
 
 Separation is the slow part and it is hardware-bound. Expect roughly 5–7× faster than
 real time on a CPU-only machine and substantially better with WebGPU on a real GPU. The UI
@@ -117,8 +123,12 @@ Known limits, stated rather than hidden:
 - **Very clean sine-based tones** place too much energy on octave partials, which can make a
   bare major triad read as its relative minor. Real instruments have decaying harmonics and
   do not exhibit this.
-- **Lyrics** are not implemented. They were an experimental feature before the rewrite and
-  remain experimental; nothing in the UI claims otherwise.
+- **Lyrics are aligned, not transcribed.** The app places words you supply; it has no
+  speech model and does not guess at words. Pasted text is one line per bar, which is an
+  approximation — use an `.lrc` for exact timing.
+- **Mobile keys are small.** The keyboard narrows to three octaves on a phone, but each
+  white key is about 15 px at 390 px wide. Touch, two-finger chords and slides are all
+  verified working; comfortable is a different claim and not one being made.
 
 ---
 
