@@ -125,6 +125,7 @@
 
 <nav>
   <div class="chips">
+    <a href="#demo">The cut</a>
     <a href="#stack">Stack</a>
     <a href="#consistency">Consistency</a>
     <a href="#pipeline">Pipeline</a>
@@ -133,6 +134,7 @@
     <a href="#batch">Batching</a>
     <a href="#truth">Reality check</a>
     <a href="#fix">Fixes</a>
+    <a href="#arena">Arena vs Flow</a>
   </div>
 </nav>
 
@@ -142,6 +144,19 @@
   <h3>Nobody is hand-animating these. It's 3 tools.</h3>
   <p class="lead">A still image is generated in a Pixar style → that image is animated into a clip → the clips are cut together in a free editor with captions and trending audio. The whole video is 4–6 clips of 6–8 seconds. That's it. The "skill" is the <b>system that keeps the characters identical</b>, not the animation.</p>
   <p class="dim">Your one genuinely free, no-credits engine right now is <b>Google Flow</b>: 50 credits a day, refilled daily, no card — one 8-second Veo 3.1 Lite clip costs 10, so that's <b>5 clips a day, every day, forever</b>. It also makes the images, in the same app, on your phone. Nigeria is on Google's supported list.</p>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ DEMO ============ -->
+<section id="demo">
+  <h2>Proof — made in this chat</h2>
+  <h3>One cut scene, start to finish</h3>
+  <p class="lead">Four stills → slow camera moves → baked captions → dubbed dialogue → film grade. 18 seconds, 1080×1920, 30fps. No video model was used — this is the <i>assembly</i> half of the pipeline, the part you control.</p>
+  <video src="demo/maybe-if-cut-voiced.mp4" controls playsinline preload="metadata"
+         poster="demo/shots/shot-1.png"
+         style="width:100%;border-radius:16px;border:1px solid var(--line);display:block;background:#000"></video>
+  <p class="dim" style="font-size:13.5px;margin-top:10px">Storyboard and script live in <code>demo/storyboard.json</code>, rendered by <code>render.py</code>. Add the motion clips from Flow into the same folder and the same script cuts them in — the technique doesn't change, only the source of the shots.</p>
 </section>
 
 <div class="rule"></div>
@@ -463,6 +478,33 @@ Loop: freeze on her face → matches opening frame.</pre>
       <tr><td>Every video feels different</td><td>You changed the Style Lock wording. Freeze the block, copy it from a note, never retype it.</td></tr>
     </tbody>
   </table>
+</section>
+
+<div class="rule"></div>
+
+<!-- ============ ARENA VS FLOW ============ -->
+<section id="arena">
+  <h2>09 — Who does what</h2>
+  <h3>Arena vs the video model</h3>
+  <p class="dim">If you keep working in this chat, here's the honest split of the job. Arena can run the whole studio except the one thing only a video model can do: <b>make a face move.</b></p>
+  <table>
+    <thead><tr><th>Job</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>Script + hooks</td><td><b>Arena</b> — write 7 punchlines, pick the format, plan the week</td></tr>
+      <tr><td>Character bible</td><td><b>Arena</b> — the reference sheet that keeps faces identical</td></tr>
+      <tr><td>Stills</td><td><b>Arena</b> — generated from your sheet, as many as you want, free</td></tr>
+      <tr><td>Camera moves</td><td><b>Arena</b> — push-ins, drifts, punch-ins on stills (seen above)</td></tr>
+      <tr><td>Captions</td><td><b>Arena</b> — burned in, timed, styled, no CapCut needed</td></tr>
+      <tr><td>Voices</td><td><b>Arena</b> — real TTS lines, cast per character, dubbed onto the cut</td></tr>
+      <tr><td>Grade + grain</td><td><b>Arena</b> — the cinematic finish, exported 1080×1920</td></tr>
+      <tr><td>Blinking, lip-sync, walking</td><td><b>Flow (Veo)</b> — this is the only part Arena can't fake</td></tr>
+      <tr><td>Trending audio</td><td><b>CapCut</b> — the licensed sound library is theirs</td></tr>
+    </tbody>
+  </table>
+  <div class="card">
+    <h4>The workflow that uses both</h4>
+    <p>Do everything here — script, sheet, stills, captions, voices, grade. Take only the finished stills into Flow for the 5 daily clips. Bring the clips back and let the script cut, caption and dub them. You spend 10 credits per shot instead of guessing, because every frame is already approved.</p>
+  </div>
 </section>
 
 <footer>

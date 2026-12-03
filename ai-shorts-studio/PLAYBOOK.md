@@ -134,3 +134,26 @@ Avoid: extra fingers, fused hands, warped eyes, mismatched eye colour, plastic s
 ---
 
 *Free-tier numbers verified December 2026. They will change. The method outlives the tools.*
+
+---
+
+## Appendix — run the assembler yourself
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install pillow imageio-ffmpeg      # ffmpeg comes bundled, nothing to install system-wide
+
+python render.py demo/storyboard.json out.mp4
+```
+
+`demo/storyboard.json` is the edit decision list: one entry per shot with the image, duration, camera move (`zoom`, `pan`) and caption (`text`, `size`, `y`, `start`, `end`). Change the JSON, get a different cut. Then:
+
+```bash
+# optional: dub it
+ffmpeg -i out.mp4 -i line1.mp3 -i line2.mp3 \
+  -filter_complex "[1:a]adelay=780:all=1[a1];[2:a]adelay=4750:all=1[a2];\
+[0:a][a1][a2]amix=inputs=3:normalize=0:duration=first[a]" \
+  -map 0:v -map "[a]" -c:v copy -c:a aac voiced.mp4
+```
+
+The same script accepts real motion clips — drop Flow's MP4s in place of the stills and the captions, grade and timing still apply.

@@ -1,0 +1,103 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "scrim": 120,
+  "grade": {
+    "contrast": 1.06,
+    "saturation": 1.07,
+    "brightness": 0.005,
+    "grain": 5,
+    "vignette": 4.6
+  },
+  "audio_bed": {
+    "lowpass": 700,
+    "volume": 0.055
+  },
+  "shots": [
+    {
+      "image": "shots/shot-1.png",
+      "duration": 4.6,
+      "zoom": [
+        1.02,
+        1.1
+      ],
+      "pan": [
+        0,
+        -0.25
+      ],
+      "caption": {
+        "text": "MAYBE IF\u2026",
+        "size": 124,
+        "y": 264,
+        "kind": "hook",
+        "start": 0.35,
+        "end": 4.5,
+        "fade": 0.3
+      }
+    },
+    {
+      "image": "shots/shot-2.png",
+      "duration": 4.4,
+      "zoom": [
+        1.09,
+        1.02
+      ],
+      "pan": [
+        0.2,
+        0
+      ],
+      "caption": {
+        "text": "you didn't check your phone every 4 seconds.",
+        "size": 74,
+        "y": 292,
+        "kind": "sub",
+        "start": 4.85,
+        "end": 8.9,
+        "fade": 0.28
+      }
+    },
+    {
+      "image": "shots/shot-3.png",
+      "duration": 4.6,
+      "zoom": [
+        1.0,
+        1.07
+      ],
+      "pan": [
+        0,
+        0
+      ],
+      "caption": {
+        "text": "He had been rehearsing this for three weeks.",
+        "size": 74,
+        "y": 292,
+        "kind": "sub",
+        "start": 9.25,
+        "end": 13.5,
+        "fade": 0.28
+      }
+    },
+    {
+      "image": "shots/shot-4.png",
+      "duration": 4.6,
+      "zoom": [
+        1.03,
+        1.12
+      ],
+      "pan": [
+        0,
+        -0.2
+      ],
+      "caption": {
+        "text": "She heard him. She just liked watching him try.",
+        "size": 74,
+        "y": 292,
+        "kind": "sub",
+        "start": 13.9,
+        "end": 18.2,
+        "fade": 0.28
+      }
+    }
+  ]
+}
