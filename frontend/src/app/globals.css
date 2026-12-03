@@ -2,31 +2,142 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------ tokens */
 :root {
   color-scheme: dark;
+
+  /* Graphite chassis */
+  --ink-950: #0a0b0d;
+  --ink-900: #101114;
+  --ink-850: #14161a;
+  --ink-800: #191b20;
+  --line: #2a2e36;
+
+  /* Text */
+  --paper: #e8e9ec;
+  --paper-muted: #a2a7b1;
+  --paper-faint: #6f7683;
+
+  /* The only accent in the interface: a warm instrument LED */
+  --accent: #d8a657;
+
+  --radius-panel: 14px;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
-  background-color: #090b10;
-  color: #f1f5f9;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  background-color: var(--ink-950);
+  color: var(--paper);
+  font-feature-settings: "tnum" 1, "cv05" 1, "ss01" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Subtle custom scrollbars for studio panels */
+/* Engraved section label — the little uppercase tags on real hardware */
+.label-engraved {
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-faint);
+  font-weight: 500;
+}
+
+/* Numeric readouts line up like a hardware display */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hairline dividers that read as machined edges, not borders */
+.rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent);
+}
+
+/* ------------------------------------------------------------------ panels */
+@layer components {
+  .panel {
+    @apply rounded-[14px] border border-line/70 bg-ink-900/90;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.025),
+      0 10px 30px -18px rgba(0, 0, 0, 0.9);
+  }
+
+  .panel-inset {
+    @apply rounded-xl border border-line-soft bg-ink-950/60;
+  }
+
+  /* Primary action: brushed metal, not a glowing gradient */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold;
+    color: #17140d;
+    background: linear-gradient(180deg, #e6b96f 0%, #c99a4b 100%);
+    transition:
+      filter 160ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.06);
+  }
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium text-paper-muted;
+    transition:
+      border-color 160ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      color 160ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      background-color 160ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .btn-ghost:hover {
+    @apply border-line-strong bg-ink-800 text-paper;
+  }
+
+  /* Transport / instrument toggles */
+  .toggle-pill {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-2xs font-medium text-paper-muted;
+    transition: all 160ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .toggle-pill[data-active="true"] {
+    @apply border-accent/60 bg-accent/10 text-accent-bright;
+  }
+}
+
+/* ------------------------------------------------------------------ scroll */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
 }
-
 ::-webkit-scrollbar-track {
-  background: #090b10;
+  background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #283248;
+  background: #2b3038;
+  border: 3px solid transparent;
+  background-clip: content-box;
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b4968;
+  background: #3b4149;
+  background-clip: content-box;
+}
+
+/* Focus ring that matches the instrument language */
+:focus-visible {
+  outline: 2px solid rgba(216, 166, 87, 0.7);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
 }

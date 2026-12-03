@@ -4,16 +4,18 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
-    "build": "next build",
+    "build": "node scripts/vendor-ort.mjs && next build",
     "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "next lint",
     "test:logic": "vitest run tests/browserLogic.test.ts",
     "test": "vitest run",
-    "build:static": "bash scripts/build-static.sh"
+    "build:static": "node scripts/vendor-ort.mjs && bash scripts/build-static.sh",
+    "vendor:ort": "node scripts/vendor-ort.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.475.0",
     "next": "^15.2.0",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

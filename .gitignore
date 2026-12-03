@@ -32,3 +32,10 @@ backend/tmp_jobs/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# On-demand model weights: never committed (fetched at runtime, hash-pinned)
+frontend/public/models/*.bin
+frontend/public/models/*.part*
+
+# ONNX Runtime WASM binaries: installed by `npm run vendor:ort` (43 MB, not source)
+frontend/public/ort/*.wasm

@@ -1,0 +1,895 @@
+{
+ "notes": [
+  {
+   "note": "A0",
+   "velocity": 3,
+   "file": "A0v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A0",
+   "velocity": 8,
+   "file": "A0v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A0",
+   "velocity": 14,
+   "file": "A0v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C1",
+   "velocity": 3,
+   "file": "C1v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C1",
+   "velocity": 8,
+   "file": "C1v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C1",
+   "velocity": 14,
+   "file": "C1v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds1",
+   "velocity": 3,
+   "file": "Ds1v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds1",
+   "velocity": 8,
+   "file": "Ds1v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds1",
+   "velocity": 14,
+   "file": "Ds1v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs1",
+   "velocity": 3,
+   "file": "Fs1v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs1",
+   "velocity": 8,
+   "file": "Fs1v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs1",
+   "velocity": 14,
+   "file": "Fs1v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A1",
+   "velocity": 3,
+   "file": "A1v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A1",
+   "velocity": 8,
+   "file": "A1v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A1",
+   "velocity": 14,
+   "file": "A1v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C2",
+   "velocity": 3,
+   "file": "C2v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C2",
+   "velocity": 8,
+   "file": "C2v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C2",
+   "velocity": 14,
+   "file": "C2v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds2",
+   "velocity": 3,
+   "file": "Ds2v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds2",
+   "velocity": 8,
+   "file": "Ds2v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds2",
+   "velocity": 14,
+   "file": "Ds2v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs2",
+   "velocity": 3,
+   "file": "Fs2v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs2",
+   "velocity": 8,
+   "file": "Fs2v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs2",
+   "velocity": 14,
+   "file": "Fs2v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A2",
+   "velocity": 3,
+   "file": "A2v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A2",
+   "velocity": 8,
+   "file": "A2v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A2",
+   "velocity": 14,
+   "file": "A2v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C3",
+   "velocity": 3,
+   "file": "C3v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C3",
+   "velocity": 8,
+   "file": "C3v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C3",
+   "velocity": 14,
+   "file": "C3v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds3",
+   "velocity": 3,
+   "file": "Ds3v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds3",
+   "velocity": 8,
+   "file": "Ds3v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds3",
+   "velocity": 14,
+   "file": "Ds3v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs3",
+   "velocity": 3,
+   "file": "Fs3v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs3",
+   "velocity": 8,
+   "file": "Fs3v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs3",
+   "velocity": 14,
+   "file": "Fs3v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A3",
+   "velocity": 3,
+   "file": "A3v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A3",
+   "velocity": 8,
+   "file": "A3v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A3",
+   "velocity": 14,
+   "file": "A3v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C4",
+   "velocity": 3,
+   "file": "C4v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C4",
+   "velocity": 8,
+   "file": "C4v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C4",
+   "velocity": 14,
+   "file": "C4v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds4",
+   "velocity": 3,
+   "file": "Ds4v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds4",
+   "velocity": 8,
+   "file": "Ds4v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds4",
+   "velocity": 14,
+   "file": "Ds4v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs4",
+   "velocity": 3,
+   "file": "Fs4v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs4",
+   "velocity": 8,
+   "file": "Fs4v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs4",
+   "velocity": 14,
+   "file": "Fs4v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A4",
+   "velocity": 3,
+   "file": "A4v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A4",
+   "velocity": 8,
+   "file": "A4v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A4",
+   "velocity": 14,
+   "file": "A4v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C5",
+   "velocity": 3,
+   "file": "C5v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C5",
+   "velocity": 8,
+   "file": "C5v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C5",
+   "velocity": 14,
+   "file": "C5v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds5",
+   "velocity": 3,
+   "file": "Ds5v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds5",
+   "velocity": 8,
+   "file": "Ds5v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Ds5",
+   "velocity": 14,
+   "file": "Ds5v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs5",
+   "velocity": 3,
+   "file": "Fs5v3.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs5",
+   "velocity": 8,
+   "file": "Fs5v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "Fs5",
+   "velocity": 14,
+   "file": "Fs5v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A5",
+   "velocity": 3,
+   "file": "A5v3.mp3",
+   "bytes": 69023
+  },
+  {
+   "note": "A5",
+   "velocity": 8,
+   "file": "A5v8.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "A5",
+   "velocity": 14,
+   "file": "A5v14.mp3",
+   "bytes": 90706
+  },
+  {
+   "note": "C6",
+   "velocity": 3,
+   "file": "C6v3.mp3",
+   "bytes": 50476
+  },
+  {
+   "note": "C6",
+   "velocity": 8,
+   "file": "C6v8.mp3",
+   "bytes": 63015
+  },
+  {
+   "note": "C6",
+   "velocity": 14,
+   "file": "C6v14.mp3",
+   "bytes": 63015
+  },
+  {
+   "note": "Ds6",
+   "velocity": 3,
+   "file": "Ds6v3.mp3",
+   "bytes": 67717
+  },
+  {
+   "note": "Ds6",
+   "velocity": 8,
+   "file": "Ds6v8.mp3",
+   "bytes": 67717
+  },
+  {
+   "note": "Ds6",
+   "velocity": 14,
+   "file": "Ds6v14.mp3",
+   "bytes": 66150
+  },
+  {
+   "note": "Fs6",
+   "velocity": 3,
+   "file": "Fs6v3.mp3",
+   "bytes": 55440
+  },
+  {
+   "note": "Fs6",
+   "velocity": 8,
+   "file": "Fs6v8.mp3",
+   "bytes": 59097
+  },
+  {
+   "note": "Fs6",
+   "velocity": 14,
+   "file": "Fs6v14.mp3",
+   "bytes": 61709
+  },
+  {
+   "note": "A6",
+   "velocity": 3,
+   "file": "A6v3.mp3",
+   "bytes": 58574
+  },
+  {
+   "note": "A6",
+   "velocity": 8,
+   "file": "A6v8.mp3",
+   "bytes": 68762
+  },
+  {
+   "note": "A6",
+   "velocity": 14,
+   "file": "A6v14.mp3",
+   "bytes": 68240
+  },
+  {
+   "note": "C7",
+   "velocity": 3,
+   "file": "C7v3.mp3",
+   "bytes": 44729
+  },
+  {
+   "note": "C7",
+   "velocity": 8,
+   "file": "C7v8.mp3",
+   "bytes": 41595
+  },
+  {
+   "note": "C7",
+   "velocity": 14,
+   "file": "C7v14.mp3",
+   "bytes": 41334
+  },
+  {
+   "note": "Ds7",
+   "velocity": 3,
+   "file": "Ds7v3.mp3",
+   "bytes": 50999
+  },
+  {
+   "note": "Ds7",
+   "velocity": 8,
+   "file": "Ds7v8.mp3",
+   "bytes": 49431
+  },
+  {
+   "note": "Ds7",
+   "velocity": 14,
+   "file": "Ds7v14.mp3",
+   "bytes": 48648
+  },
+  {
+   "note": "Fs7",
+   "velocity": 3,
+   "file": "Fs7v3.mp3",
+   "bytes": 46819
+  },
+  {
+   "note": "Fs7",
+   "velocity": 8,
+   "file": "Fs7v8.mp3",
+   "bytes": 48909
+  },
+  {
+   "note": "Fs7",
+   "velocity": 14,
+   "file": "Fs7v14.mp3",
+   "bytes": 47864
+  },
+  {
+   "note": "A7",
+   "velocity": 3,
+   "file": "A7v3.mp3",
+   "bytes": 38982
+  },
+  {
+   "note": "A7",
+   "velocity": 8,
+   "file": "A7v8.mp3",
+   "bytes": 41072
+  },
+  {
+   "note": "A7",
+   "velocity": 14,
+   "file": "A7v14.mp3",
+   "bytes": 36109
+  },
+  {
+   "note": "C8",
+   "velocity": 3,
+   "file": "C8v3.mp3",
+   "bytes": 28795
+  },
+  {
+   "note": "C8",
+   "velocity": 8,
+   "file": "C8v8.mp3",
+   "bytes": 39505
+  },
+  {
+   "note": "C8",
+   "velocity": 14,
+   "file": "C8v14.mp3",
+   "bytes": 40811
+  }
+ ],
+ "releases": [
+  {
+   "midi": 21,
+   "file": "rel21.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 22,
+   "file": "rel22.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 23,
+   "file": "rel23.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 24,
+   "file": "rel24.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 25,
+   "file": "rel25.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 26,
+   "file": "rel26.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 27,
+   "file": "rel27.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 28,
+   "file": "rel28.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 29,
+   "file": "rel29.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 30,
+   "file": "rel30.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 31,
+   "file": "rel31.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 32,
+   "file": "rel32.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 33,
+   "file": "rel33.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 34,
+   "file": "rel34.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 35,
+   "file": "rel35.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 36,
+   "file": "rel36.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 37,
+   "file": "rel37.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 38,
+   "file": "rel38.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 39,
+   "file": "rel39.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 40,
+   "file": "rel40.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 41,
+   "file": "rel41.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 42,
+   "file": "rel42.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 43,
+   "file": "rel43.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 44,
+   "file": "rel44.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 45,
+   "file": "rel45.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 46,
+   "file": "rel46.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 47,
+   "file": "rel47.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 48,
+   "file": "rel48.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 49,
+   "file": "rel49.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 50,
+   "file": "rel50.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 51,
+   "file": "rel51.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 52,
+   "file": "rel52.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 53,
+   "file": "rel53.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 54,
+   "file": "rel54.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 55,
+   "file": "rel55.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 56,
+   "file": "rel56.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 57,
+   "file": "rel57.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 58,
+   "file": "rel58.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 59,
+   "file": "rel59.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 60,
+   "file": "rel60.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 61,
+   "file": "rel61.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 62,
+   "file": "rel62.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 63,
+   "file": "rel63.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 64,
+   "file": "rel64.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 65,
+   "file": "rel65.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 66,
+   "file": "rel66.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 67,
+   "file": "rel67.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 68,
+   "file": "rel68.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 69,
+   "file": "rel69.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 70,
+   "file": "rel70.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 71,
+   "file": "rel71.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 72,
+   "file": "rel72.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 73,
+   "file": "rel73.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 74,
+   "file": "rel74.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 75,
+   "file": "rel75.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 76,
+   "file": "rel76.mp3",
+   "bytes": 3819
+  },
+  {
+   "midi": 77,
+   "file": "rel77.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 78,
+   "file": "rel78.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 79,
+   "file": "rel79.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 80,
+   "file": "rel80.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 81,
+   "file": "rel81.mp3",
+   "bytes": 3819
+  },
+  {
+   "midi": 82,
+   "file": "rel82.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 83,
+   "file": "rel83.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 84,
+   "file": "rel84.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 85,
+   "file": "rel85.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 86,
+   "file": "rel86.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 87,
+   "file": "rel87.mp3",
+   "bytes": 4237
+  },
+  {
+   "midi": 88,
+   "file": "rel88.mp3",
+   "bytes": 4237
+  }
+ ],
+ "total_bytes": 7389498,
+ "pedal": [
+  {
+   "file": "pedalD1.mp3"
+  },
+  {
+   "file": "pedalU1.mp3"
+  }
+ ]
+}
