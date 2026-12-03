@@ -153,12 +153,15 @@
 <section id="demo">
   <h2>Proof — made in this chat</h2>
   <h3>One cut scene, start to finish</h3>
-  <p class="lead">Four stills → slow camera moves → baked captions → dubbed dialogue → film grade. 18 seconds, 1080×1920, 30fps. No video model was used — this is the <i>assembly</i> half of the pipeline, the part you control.</p>
-  <video src="demo/maybe-if-cut-voiced.mp4" controls playsinline preload="metadata"
+  <p class="lead">Four stills → camera moves → parallax → drifting light → baked captions → dubbed dialogue → film grade + grain. 18 seconds, 1080×1920, 30fps. <b>Every frame was generated here</b>, in code — no video model was used.</p>
+  <video src="demo/maybe-if-cut-motion.mp4" controls playsinline preload="metadata"
          poster="demo/shots/shot-1.png"
          style="width:100%;border-radius:16px;border:1px solid var(--line);display:block;background:#000"></video>
   <p class="dim" style="font-size:13.5px;margin-top:10px"><a href="clips-worksheet.html" style="display:inline-block;margin:14px 0 4px;background:var(--lime);color:#0b0b0f;text-decoration:none;font-weight:800;padding:11px 16px;border-radius:10px">Open your clip worksheet →</a><br><span style="font-size:13px;color:var(--dim2)">Four stills, four prompts, in the order to generate them.</span>
-    <p class="dim" style="font-size:13.5px;margin-top:10px">Storyboard and script live in <code>demo/storyboard.json</code>, rendered by <code>render.py</code>. Add the motion clips from Flow into the same folder and the same script cuts them in — the technique doesn't change, only the source of the shots.</p>
+    <div class="card tight" style="margin-top:12px">
+    <p style="margin:0;font-size:14px;color:#dfe6d0"><b style="color:var(--lime)">What's actually moving:</b> a sub-pixel camera push and handheld float · depth-ramped parallax so the trees breathe while the faces hold · drifting bokeh and dust at real depth-of-field sizes · light flicker off the leaves — then captions, grade and grain baked over the top. Run <code>arena_motion.py</code> and the whole video regenerates from the storyboard JSON in about five minutes.</p>
+  </div>
+  <p class="dim" style="font-size:13.5px;margin-top:10px">What it still can't do is <b>perform</b> — blink, lip-sync, walk. Those come from a video model (Flow, or the tab you already have open). Everything else, here, free, unlimited.</p>
 </section>
 
 <div class="rule"></div>
@@ -499,7 +502,8 @@ Loop: freeze on her face → matches opening frame.</pre>
       <tr><td>Captions</td><td><b>Arena</b> — burned in, timed, styled, no CapCut needed</td></tr>
       <tr><td>Voices</td><td><b>Arena</b> — real TTS lines, cast per character, dubbed onto the cut</td></tr>
       <tr><td>Grade + grain</td><td><b>Arena</b> — the cinematic finish, exported 1080×1920</td></tr>
-      <tr><td>Blinking, lip-sync, walking</td><td><b>Flow (Veo)</b> — this is the only part Arena can't fake</td></tr>
+      <tr><td>Motion, parallax, light, dust</td><td><b>Arena</b> — synthesised frame by frame in code (seen above)</td></tr>
+      <tr><td>Blinking, lip-sync, walking</td><td><b>A video model</b> — the only part Arena can't fake</td></tr>
       <tr><td>Trending audio</td><td><b>CapCut</b> — the licensed sound library is theirs</td></tr>
     </tbody>
   </table>

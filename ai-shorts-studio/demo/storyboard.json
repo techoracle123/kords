@@ -34,7 +34,9 @@
         "start": 0.35,
         "end": 4.5,
         "fade": 0.3
-      }
+      },
+      "sway": 0.7,
+      "dust": 0.5
     },
     {
       "image": "shots/shot-2.png",
@@ -55,7 +57,9 @@
         "start": 4.85,
         "end": 8.9,
         "fade": 0.28
-      }
+      },
+      "sway": 0.6,
+      "dust": 0.55
     },
     {
       "image": "shots/shot-3.png",
@@ -76,7 +80,9 @@
         "start": 9.25,
         "end": 13.5,
         "fade": 0.28
-      }
+      },
+      "sway": 1.25,
+      "dust": 0.65
     },
     {
       "image": "shots/shot-4.png",
@@ -97,7 +103,31 @@
         "start": 13.9,
         "end": 18.2,
         "fade": 0.28
-      }
+      },
+      "sway": 0.7,
+      "dust": 0.6
+    }
+  ],
+  "vo": [
+    {
+      "file": "vo/line1-him.mp3",
+      "start": 0.78,
+      "gain": 1.6
+    },
+    {
+      "file": "vo/line2-her.mp3",
+      "start": 4.75,
+      "gain": 1.6
+    },
+    {
+      "file": "vo/line3-him.mp3",
+      "start": 9.45,
+      "gain": 1.6
+    },
+    {
+      "file": "vo/line4-her.mp3",
+      "start": 13.95,
+      "gain": 1.6
     }
   ]
 }
