@@ -209,10 +209,34 @@ listed from IndexedDB → reopen → 120 BPM / C major / 13 chords restored, no 
   already built and measured.
 - Every control states what it is for; no decorative panels.
 
-### Phase 4 — playback and practice
+### Phase 4 — playback and practice ✅ done
 - Synchronised stem playback with per-stem gain/mute/solo, from decoded AudioBuffers.
-- Chord timeline drives the piano; left/right-hand voicing already implemented.
-- Practice controls: tempo, loop, count-in, per-stem focus.
+  One shared `startAt` on a single AudioContext clock: stems are sample-locked.
+- Chord timeline drives the piano; chord tones switch with the playhead.
+- Practice controls: A–B loop on a chord, tempo 50–115% with the pitch preserved
+  (WSOLA), optional one or two bar count-in, click on the track's own beat grid.
+  Works on the untouched mix as well, so practising does not require separation.
+
+**Measured [measured]**, in Chromium against the production bundle with a 12 s
+120 BPM fixture:
+
+| Behaviour | Result |
+| --- | --- |
+| Count-in | 1 bar at 75% counted 4 → 3 → 2 → 1, then the loop started |
+| Loop period | Pass advanced every **2.7 s** at 75% = 2 s ÷ 0.75, exact |
+| Audio at the loop point | RMS **0.17** across five passes, no silent gap |
+| Count-in audio | silent, then the click on the last beat, then music |
+| Chord follow | C `[60,64,67]` → G `[62,67,71]` as the playhead crossed the chord |
+| Pitch at 75% | energy stays at the source frequency; the tape-effect octave is absent |
+| WSOLA cost | **112 ms** for four stems × one 1 s loop — once per rate change |
+
+Two bugs this phase produced and fixed, both now covered by tests:
+
+- **Seconds read as frames.** The loop region is in seconds; the buffers are in frames.
+  Slicing 0–2 gave a two-sample loop, which the scheduler then fired thousands of times a
+  second. `regionFrames()` now owns the conversion and has a test saying so.
+- **Beat display rounding.** `beatInBar` used `Math.round`, so the last frames of a pass
+  displayed the next bar's downbeat. It floors now, which is what a playhead means.
 
 ### Phase 5 — exports ✅ (WAV, MIDI, JSON; video muxing still open)
 - Stem mixdown to 16-bit stereo WAV from an `OfflineAudioContext`, respecting gain/mute/solo.
