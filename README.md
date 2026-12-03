@@ -61,8 +61,16 @@ npm run dev
 Open `http://localhost:3000`. All `/api/v1/*` requests are streamed through Next.js to the backend.
 
 ### 3. Run Automated Tests
+
+Backend pipeline (decoding, 4-stem separation, harmony, lyrics, TTL cleanup, exports):
 ```bash
 PYTHONPATH=backend .venv/bin/pytest backend/tests -v
+```
+
+Frontend browser logic (IndexedDB project lifecycle + key/chord transposition, lyrics, MIDI):
+```bash
+cd frontend
+npm run test:logic
 ```
 
 ---

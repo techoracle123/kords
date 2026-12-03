@@ -30,6 +30,15 @@ const NOTE_TO_PC: Record<string, number> = {
 const FLAT_MAJOR_PCS = new Set([5, 10, 3, 8, 1, 6]);
 const FLAT_MINOR_PCS = new Set([2, 7, 0, 5, 10, 3]);
 
+// Camelot wheel indexed by pitch class (C, C#, D, D#, ... B).
+const CAMELOT_MAJOR = [8, 3, 10, 5, 12, 7, 2, 9, 4, 11, 6, 1];
+const CAMELOT_MINOR = [5, 12, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10];
+
+export function camelotFor(tonicPc: number, scale: "major" | "minor"): string {
+  const pc = ((tonicPc % 12) + 12) % 12;
+  return scale === "major" ? `${CAMELOT_MAJOR[pc]}B` : `${CAMELOT_MINOR[pc]}A`;
+}
+
 export function noteNameToPc(name: string): number {
   return NOTE_TO_PC[name] ?? 0;
 }
@@ -68,6 +77,7 @@ export function transposeKeyAnalysis(key: KeyAnalysis, semitones: number): {
       root,
       name: `${root} ${key.scale}`,
       relative_key: `${pcToNoteName(relPc, preferFlats)} ${relScale}`,
+      camelot: camelotFor(nextPc, key.scale),
     },
   };
 }
