@@ -246,6 +246,26 @@ export function PianoStudio({
 
   const loadPct = Math.min(100, (loadedMb / 7.6) * 100);
 
+  // The keyboard narrows its range on small screens; the readout must say what is actually
+  // on screen rather than what was configured.
+  const [shownRange, setShownRange] = React.useState(
+    `${noteName(lowMidi, preferFlats)}–${noteName(highMidi, preferFlats)}`
+  );
+  React.useEffect(() => {
+    const el = document.querySelector('[aria-label="Piano keyboard"]') as HTMLElement | null;
+    if (!el) return;
+    const read = () => {
+      const [lo, hi] = (el.dataset.range ?? "").split("-").map(Number);
+      if (Number.isFinite(lo) && Number.isFinite(hi)) {
+        setShownRange(`${noteName(lo, preferFlats)}–${noteName(hi, preferFlats)}`);
+      }
+    };
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(el, { attributes: true, attributeFilter: ["data-range"] });
+    return () => observer.disconnect();
+  }, [lowMidi, highMidi, preferFlats]);
+
   return (
     <InstrumentRoom>
       <div className="px-4 pb-4 pt-4 sm:px-6 sm:pb-6">
@@ -295,10 +315,7 @@ export function PianoStudio({
         {/* ---------------------------------------------------- readouts */}
         <div className="mt-4 flex flex-wrap items-stretch gap-2">
           <Readout label="Chord" value={chordLabel ?? "—"} wide />
-          <Readout
-            label="Range"
-            value={`${noteName(lowMidi, preferFlats)}–${noteName(highMidi, preferFlats)}`}
-          />
+          <Readout label="Range" value={shownRange} />
           <Readout label="Sustain" value={sustain ? "On" : "Off"} />
           <Readout label="Velocity" value={velocity} />
         </div>

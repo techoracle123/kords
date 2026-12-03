@@ -35,6 +35,12 @@ const NAMES_FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", 
 export interface PianoKeyboardProps {
   lowMidi?: number;
   highMidi?: number;
+  /** Range used below `narrowWidth` px, where 88 keys would be unplayable. */
+  narrowLowMidi?: number;
+  narrowHighMidi?: number;
+  narrowWidth?: number;
+  /** Explicit range; disables the responsive behaviour. */
+  rangeMidi?: [number, number];
   chordNotes?: number[];
   rootNote?: number | null;
   bassNote?: number | null;
@@ -64,6 +70,16 @@ interface BlackKey {
 export function PianoKeyboard({
   lowMidi = 21,
   highMidi = 108,
+  /**
+   * Narrow range shown below `narrowWidth`. 88 keys on a 390 px phone is 14 px per white
+   * key — narrower than a fingertip, so the instrument becomes unusable. Three octaves
+   * C3–C6 is 22 white keys, about 17 px each, which is playable.
+   */
+  narrowLowMidi = 48,
+  narrowHighMidi = 84,
+  narrowWidth = 760,
+  /** Controlled range override; when set, responsiveness is bypassed. */
+  rangeMidi,
   chordNotes = [],
   rootNote = null,
   bassNote = null,
@@ -83,16 +99,49 @@ export function PianoKeyboard({
 
   const names = preferFlats ? NAMES_FLAT : NAMES_SHARP;
 
+  // The range follows the container, because a keyboard you cannot hit is not an instrument.
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  // Start narrow and widen only if the space is really there. Starting wide and
+  // narrowing caused a visible flash of an unusable 88-key layout on phones.
+  const [narrow, setNarrow] = useState(true);
+  useEffect(() => {
+    const el = shellRef.current;
+    if (!el) return;
+    // Measure the outer element (the panel), not this wrapper: the wrapper is sized by
+    // the key count, so observing it fed its own output back in and the range oscillated.
+    // Measure the containing block (the instrument pane), never this wrapper: the wrapper
+    // is sized by the number of keys it renders, so observing it fed its own output back.
+    const target = el.parentElement ?? el;
+    const measure = () => setNarrow(target.clientWidth < narrowWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [narrowWidth]);
+
+  // If the sounding chord sits outside the narrow range, widen just enough to include it:
+  // highlighting a chord on keys that are not on screen is worse than a smaller key.
+  // Widen for an off-screen chord, never narrow: guard each side separately, because a
+  // min/max against an absent chord silently collapses the range to the whole keyboard.
+  const nLow = chordNotes.length
+    ? Math.min(narrowLowMidi, Math.floor(Math.min(...chordNotes) / 12) * 12)
+    : narrowLowMidi;
+  const nHigh = chordNotes.length
+    ? Math.max(narrowHighMidi, Math.ceil((Math.max(...chordNotes) + 1) / 12) * 12 - 1)
+    : narrowHighMidi;
+  const shownLow = rangeMidi ? rangeMidi[0] : narrow ? nLow : lowMidi;
+  const shownHigh = rangeMidi ? rangeMidi[1] : narrow ? nHigh : highMidi;
+
   const { whites, blacks } = useMemo(() => {
     const w: WhiteKey[] = [];
     const b: BlackKey[] = [];
-    for (let midi = lowMidi; midi <= highMidi; midi++) {
+    for (let midi = shownLow; midi <= shownHigh; midi++) {
       const pc = midi % 12;
       if (!BLACK_PCS.has(pc)) w.push({ midi, index: w.length, octaveStart: pc === 0 });
       else b.push({ midi, afterWhite: w.length - 1 });
     }
     return { whites: w, blacks: b };
-  }, [lowMidi, highMidi]);
+  }, [shownLow, shownHigh]);
 
   const keySet = useMemo(() => new Set(chordNotes), [chordNotes]);
   const scaleSet = useMemo(() => new Set(highlightScale), [highlightScale]);
@@ -189,7 +238,13 @@ export function PianoKeyboard({
   };
 
   return (
-    <div className={`select-none touch-none ${className}`} role="group" aria-label="Piano keyboard">
+    <div
+      ref={shellRef}
+      className={`select-none touch-none ${className}`}
+      role="group"
+      aria-label="Piano keyboard"
+      data-range={`${shownLow}-${shownHigh}`}
+    >
       {/* -------------------------------------------------- LED rail */}
       <div className="relative mb-1 flex h-3 w-full items-end">
         {whites.map((key) => {
