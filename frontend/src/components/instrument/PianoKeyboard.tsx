@@ -16,6 +16,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
  */
 
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
+
+/**
+ * Horizontal position of each black key, as a fraction of a white key width from the
+ * previous white key's right edge. C♯ and F♯ sit close to their left neighbour; D♯, G♯ and
+ * A♯ sit further right. Even spacing is the giveaway of a drawn-on-screen keyboard.
+ */
+const BLACK_OFFSETS: Record<number, number> = {
+  1: 0.42, // C♯
+  3: 0.62, // D♯
+  6: 0.41, // F♯
+  8: 0.57, // G♯
+  10: 0.65, // A♯
+};
 const NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const NAMES_FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 
@@ -236,6 +249,8 @@ export function PianoKeyboard({
                 type="button"
                 aria-label={`${name}${Math.floor(key.midi / 12) - 1}`}
                 aria-pressed={isDown}
+                data-note={key.midi}
+                data-role={role ?? undefined}
                 onPointerDown={(e) => handlePointerDown(e, key.midi)}
                 onPointerEnter={(e) => handlePointerEnter(e, key.midi)}
                 onPointerUp={handlePointerUp}
@@ -339,7 +354,12 @@ export function PianoKeyboard({
             const role = roleOf(key.midi);
             const isDown = active.has(key.midi);
             const name = names[key.midi % 12];
-            const leftPct = ((key.afterWhite + 1) / whiteCount) * 100;
+            // Real grand geometry: C♯/D♯ and F♯/G♯/A♯ are not centred on the seam between
+            // white keys. Each sits toward the outer edge of its group, which is why a real
+            // keyboard's black keys look slightly asymmetric. Offsets are fractions of one
+            // white-key width, measured from the right edge of the white key at afterWhite.
+            const offset = BLACK_OFFSETS[key.midi % 12] ?? 0.5;
+            const leftPct = ((key.afterWhite + offset) / whiteCount) * 100;
             const widthPct = (100 / whiteCount) * 0.583;
             const travel = isDown ? 2.5 : 0;
 
@@ -349,6 +369,8 @@ export function PianoKeyboard({
                 type="button"
                 aria-label={`${name}${Math.floor(key.midi / 12) - 1}`}
                 aria-pressed={isDown}
+                data-note={key.midi}
+                data-role={role ?? undefined}
                 onPointerDown={(e) => handlePointerDown(e, key.midi)}
                 onPointerEnter={(e) => handlePointerEnter(e, key.midi)}
                 onPointerUp={handlePointerUp}

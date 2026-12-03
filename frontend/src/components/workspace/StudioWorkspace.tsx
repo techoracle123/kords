@@ -34,6 +34,8 @@ export function StudioWorkspace() {
   const [caps, setCaps] = useState<Capabilities | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [stems, setStems] = useState<Record<string, { left: Float32Array; right: Float32Array }> | null>(null);
+  /** The decoded audio, mirrored into state so the transport can render without stems. */
+  const [mix, setMix] = useState<{ left: Float32Array; right: Float32Array } | null>(null);
   const [sampleRate, setSampleRate] = useState(44100);
   const [chordIndex, setChordIndex] = useState(0);
   const [fileName, setFileName] = useState("");
@@ -42,6 +44,8 @@ export function StudioWorkspace() {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Chord clicked in the studio, forwarded to practice mode in the stem console. */
+  const [loopRequest, setLoopRequest] = useState<{ index: number; nonce: number } | null>(null);
 
   const analysisRef = useRef<AnalysisClient | null>(null);
   const separationRef = useRef<SeparationClient | null>(null);
@@ -62,6 +66,7 @@ export function StudioWorkspace() {
     setError(null);
     setAnalysis(null);
     setStems(null);
+    setMix(null);
     setFileName(file.name);
     try {
       setPhase("decoding");
@@ -71,6 +76,7 @@ export function StudioWorkspace() {
       // Analysis and separation both want 44.1 kHz material; keep channels in step.
       const decodeMs = performance.now() - t0;
       audioRef.current = decoded;
+      setMix({ left: decoded.left, right: decoded.right });
       setSampleRate(decoded.sampleRate);
       setProjectId(null);
 
@@ -172,6 +178,7 @@ export function StudioWorkspace() {
         sampleRate: stored.audio.sampleRate,
       };
       audioRef.current = audio;
+      setMix({ left: audio.left, right: audio.right });
       setSampleRate(audio.sampleRate);
       setProjectId(id);
       if (stored.analysis?.result) {
@@ -221,6 +228,7 @@ export function StudioWorkspace() {
     try {
       const restored = await readBackup(file);
       audioRef.current = restored.audio;
+      setMix({ left: restored.audio.left, right: restored.audio.right });
       setSampleRate(restored.audio.sampleRate);
       setFileName(restored.name);
       setStems(restored.stems);
@@ -449,7 +457,10 @@ export function StudioWorkspace() {
                 <button
                   key={`${c.start}-${i}`}
                   type="button"
-                  onClick={() => setChordIndex(i)}
+                  onClick={() => {
+                    setChordIndex(i);
+                    setLoopRequest({ index: i, nonce: Date.now() });
+                  }}
                   className={`rounded border px-2 py-1 text-2xs tabular transition ${
                     i === chordIndex
                       ? "border-accent/60 bg-accent/10 text-accent-bright"
@@ -465,9 +476,17 @@ export function StudioWorkspace() {
       )}
 
       {/* ------------------------------------------------ stems */}
-      {stems && analysis && (
+      {analysis && (stems || mix) && (
         <div className="mb-5">
-          <StemConsole stems={stems} sampleRate={sampleRate} />
+          <StemConsole
+            stems={stems ?? (mix ? { mix } : {})}
+            mixer={Boolean(stems)}
+            sampleRate={sampleRate}
+            bpm={analysis.bpm}
+            chords={analysis.chords.map((c) => ({ start: c.start, end: c.end, label: c.label }))}
+            onChordChange={setChordIndex}
+            loopRequest={loopRequest}
+          />
         </div>
       )}
 

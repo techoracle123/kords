@@ -2,6 +2,9 @@
 
 import React from "react";
 import { useStemPlayer, encodeWav, type StemTrack } from "@/lib/audio/useStemPlayer";
+import { usePracticeEngine, type PracticeSettings } from "@/lib/audio/usePracticeEngine";
+import { PracticePanel } from "./PracticePanel";
+import { chordAt, loopFromChords, snapToBar } from "@/lib/practice";
 
 /**
  * StemConsole — the mixer.
@@ -11,13 +14,20 @@ import { useStemPlayer, encodeWav, type StemTrack } from "@/lib/audio/useStemPla
  * playhead and the state that actually changes.
  */
 
-const STEM_ORDER = ["vocals", "drums", "bass", "other", "guitar", "piano"];
+const STEM_ORDER = ["vocals", "drums", "bass", "other", "guitar", "piano", "mix"];
 
 export interface StemConsoleProps {
   stems: Record<string, { left: Float32Array; right: Float32Array }>;
   sampleRate: number;
-  /** Optional waveform per stem, 0..1 normalised, for the mini-scope. */
-  onSeekRequest?: (seconds: number) => void;
+  /** Chord spans and labels, so practice mode can loop the chord you selected. */
+  chords?: { start: number; end: number; label: string }[];
+  bpm?: number;
+  /** Called with the chord index under the playhead while practising. */
+  onChordChange?: (index: number) => void;
+  /** Show the fader bank. False when only the untouched mix is loaded (no separation). */
+  mixer?: boolean;
+  /** Loop requested from outside (e.g. a click on the chord strip); bumped to re-apply. */
+  loopRequest?: { index: number; nonce: number } | null;
 }
 
 const STEM_META: Record<string, { label: string; colour: string }> = {
@@ -25,13 +35,39 @@ const STEM_META: Record<string, { label: string; colour: string }> = {
   drums: { label: "Drums", colour: "#8fa6a0" },
   bass: { label: "Bass", colour: "#8f95c4" },
   other: { label: "Other", colour: "#a6a08a" },
+  mix: { label: "Mix", colour: "#a6a08a" },
   guitar: { label: "Guitar", colour: "#b29a86" },
   piano: { label: "Piano", colour: "#9aa3b8" },
 };
 
-export function StemConsole({ stems, sampleRate }: StemConsoleProps) {
+export function StemConsole({
+  stems,
+  sampleRate,
+  chords = [],
+  mixer = true,
+  bpm = 120,
+  onChordChange,
+  loopRequest = null,
+}: StemConsoleProps) {
   const player = useStemPlayer();
+  const practice = usePracticeEngine();
   const loadedRef = React.useRef(false);
+  const practiceLoadedRef = React.useRef(false);
+
+  const [settings, setSettings] = React.useState<PracticeSettings>({
+    bpm: bpm || 120,
+    beatsPerBar: 4,
+    rate: 1,
+    region: null,
+    metronome: true,
+    countInBars: 1,
+  });
+  const [selectedChord, setSelectedChord] = React.useState(0);
+
+  // Tempo from analysis arrives after the panel mounts.
+  React.useEffect(() => {
+    if (bpm > 0) setSettings((s) => (s.bpm === bpm ? s : { ...s, bpm }));
+  }, [bpm]);
 
   React.useEffect(() => {
     if (loadedRef.current) return;
@@ -47,12 +83,89 @@ export function StemConsole({ stems, sampleRate }: StemConsoleProps) {
       });
     void ctx.close();
     player.load(tracks);
+    practice.load(
+      tracks.map((t) => ({
+        id: t.id,
+        left: stems[t.id].left,
+        right: stems[t.id].right,
+        gain: t.gain,
+        muted: false,
+        soloed: false,
+      }))
+    );
     loadedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stems, sampleRate]);
 
   const { position, duration, playing } = player.state;
   const progress = duration > 0 ? position / duration : 0;
+
+  // Mute/solo and levels are shared between the two transports: practising a stem focus
+  // should behave exactly like muting it in the mixer.
+  React.useEffect(() => {
+    practice.syncMix(
+      player.tracks.map((t) => ({
+        id: t.id,
+        left: stems[t.id].left,
+        right: stems[t.id].right,
+        gain: t.gain,
+        muted: t.muted,
+        soloed: t.soloed,
+      }))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player.tracks]);
+
+  const applySettings = React.useCallback(
+    async (patch: Partial<PracticeSettings>) => {
+      const merged = { ...settingsRef.current, ...patch };
+      settingsRef.current = merged;
+      setSettings(merged);
+      const { structural } = practice.configure(patch);
+      // A new loop or tempo mid-flight has to re-prepare its material; restart on the new
+      // one rather than letting the current pass run out into silence.
+      if (structural && practice.state.playing) {
+        practice.stop();
+        await practice.play();
+      }
+    },
+    [practice]
+  );
+  const settingsRef = React.useRef(settings);
+  React.useEffect(() => {
+    settingsRef.current = settings;
+    practice.configure(settings);
+  }, [settings, practice]);
+
+  // A chord clicked anywhere in the studio becomes the practice target.
+  React.useEffect(() => {
+    if (!loopRequest || chords.length === 0) return;
+    const index = Math.min(loopRequest.index, chords.length - 1);
+    setSelectedChord(index);
+    const region = loopFromChords(chords, index);
+    if (region) {
+      const snapped = snapToBar(region, bpm);
+      void applySettings({ region: snapped });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loopRequest?.nonce]);
+
+  // Playing music moves the chord strip and the piano with it.
+  React.useEffect(() => {
+    if (!practice.state.playing || !onChordChange || chords.length === 0) return;
+    const index = chordAt(chords, practice.state.position);
+    setSelectedChord(index);
+    onChordChange(index);
+  }, [practice.state.position, practice.state.playing, chords, onChordChange]);
+
+  React.useEffect(() => {
+    practice.setVolume(player.volume);
+  }, [player.volume, practice]);
+
+  const startPractice = async () => {
+    player.pause();
+    await practice.play();
+  };
 
   const download = async () => {
     const mix = await player.renderMix();
@@ -67,6 +180,34 @@ export function StemConsole({ stems, sampleRate }: StemConsoleProps) {
 
   return (
     <section className="panel p-4">
+      {/* ------------------------------------------------ practice */}
+      {chords.length > 0 && (
+        <div className="mb-4">
+          <PracticePanel
+            chords={chords}
+            labels={chords.map((c) => c.label)}
+            bpm={bpm}
+            selected={selectedChord}
+            settings={settings}
+            state={practice.state}
+            preparing={practice.preparing}
+            onSelect={(index) => {
+              setSelectedChord(index);
+              const region = loopFromChords(chords, index);
+              if (region) {
+                const snapped = snapToBar(region, bpm);
+                applySettings({ region: snapped });
+              }
+              onChordChange?.(index);
+            }}
+            onChange={applySettings}
+            onPlay={startPractice}
+            onStop={practice.stop}
+          />
+          <div className="rule mt-4" />
+        </div>
+      )}
+
       {/* ------------------------------------------------ transport */}
       <div className="flex flex-wrap items-center gap-3">
         <button
@@ -131,10 +272,10 @@ export function StemConsole({ stems, sampleRate }: StemConsoleProps) {
         </div>
       </div>
 
-      <div className="rule my-4" />
+      {mixer && <div className="rule my-4" />}
 
       {/* ------------------------------------------------ channel strips */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className={`grid gap-3 ${mixer ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-1 sm:max-w-[260px]"}`}>
         {player.tracks.map((track) => {
           const meta = STEM_META[track.id] ?? { label: track.id, colour: "#8f95c4" };
           const anySolo = player.tracks.some((t) => t.soloed);
