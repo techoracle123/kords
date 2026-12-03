@@ -310,9 +310,21 @@ export function beatPeriodFromOnsets(
   if (onsets.length < 8) return null;
   const gaps: number[] = [];
   for (let i = 1; i < onsets.length; i++) gaps.push(onsets[i] - onsets[i - 1]);
+  // Sub-gaps, used only above 100 BPM. There a strict pulse is often doubled (a chord
+  // landing with the kick), which makes the doubled rate look like the beat. Below 100 BPM
+  // those same halved gaps are far more likely to be genuine eighths, so including them
+  // would push slow songs to double tempo.
+  for (let i = 1; i < onsets.length; i++) {
+    const gap = onsets[i] - onsets[i - 1];
+    if (gap >= 4 && rate / gap >= 100) gaps.push(gap / 2);
+  }
   // Long gaps are separated beats; treat them as evidence for their fractional parts by
   // also counting every gap divided by 2 and 3 implicitly through the multiple weighting.
-  const minLag = Math.floor((60 / maxBpm) * rate);
+  // Search wider than the reported range: a drums stem is rich in eighth notes, so the
+  // dominant spacing is often half the beat (25 frames = 240 BPM at 100 Hz). Folding that
+  // to the beat afterwards is trivial; discarding the vote is not, because then *nothing*
+  // explains the grid and the tempo silently falls back to a bar-level guess.
+  const minLag = Math.max(2, Math.floor((60 / 260) * rate));
   const maxLag = Math.ceil((60 / Math.max(40, minBpm)) * rate);
 
   let bestPeriod = 0;
@@ -338,17 +350,20 @@ export function beatPeriodFromOnsets(
   }
   if (!bestPeriod) return null;
 
-  // Fold only the genuinely unmusical octaves. A 37-frame period is 162 BPM and must be
-  // returned as-is; folding everything above 185 would make fast music unrepresentable.
+  // Fold into the musical range. Doubled (eighth-note) evidence is common, so fold down
+  // until the tempo is credible; a 37-frame period (162 BPM) is already credible and is
+  // returned untouched.
   let period = bestPeriod;
   let bpm = (60 * rate) / period;
+  while (bpm > 185) {
+    const slower = bpm / 2;
+    if (slower < 60) break;
+    period *= 2;
+    bpm = slower;
+  }
   while (bpm < 60 && bpm * 2 <= maxBpm) {
     period /= 2;
     bpm *= 2;
-  }
-  while (bpm > 200 && bpm / 2 >= 60) {
-    period *= 2;
-    bpm /= 2;
   }
   return period;
 }

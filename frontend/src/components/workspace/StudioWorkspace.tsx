@@ -1,0 +1,298 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AnalysisClient } from "@/lib/analysis/client";
+import type { AnalysisInput, AnalysisResult } from "@/lib/analysis";
+import { SeparationClient, detectCapabilities, type Capabilities } from "@/lib/separation/client";
+import { PianoStudio } from "@/components/instrument/PianoStudio";
+import { StemConsole } from "./StemConsole";
+
+/**
+ * StudioWorkspace — the whole product on one page, browser-only.
+ *
+ * Flow: pick a local file → (optionally) separate stems → analyse → play stems
+ * synchronised with the chord chart driving the piano.
+ */
+
+type Phase = "empty" | "decoding" | "ready" | "separating" | "analysing" | "done" | "error";
+
+export function StudioWorkspace() {
+  const [phase, setPhase] = useState<Phase>("empty");
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [caps, setCaps] = useState<Capabilities | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [stems, setStems] = useState<Record<string, { left: Float32Array; right: Float32Array }> | null>(null);
+  const [sampleRate, setSampleRate] = useState(44100);
+  const [chordIndex, setChordIndex] = useState(0);
+  const [fileName, setFileName] = useState("");
+  const [timings, setTimings] = useState<{ decode: number; separate: number; analyse: number } | null>(null);
+
+  const analysisRef = useRef<AnalysisClient | null>(null);
+  const separationRef = useRef<SeparationClient | null>(null);
+  const audioRef = useRef<{ left: Float32Array; right: Float32Array; sampleRate: number } | null>(null);
+
+  useEffect(() => {
+    analysisRef.current = new AnalysisClient();
+    void detectCapabilities().then(setCaps);
+    return () => {
+      analysisRef.current?.dispose();
+      separationRef.current?.dispose();
+    };
+  }, []);
+
+  const runPipeline = useCallback(async (file: File, separate: boolean) => {
+    setError(null);
+    setAnalysis(null);
+    setStems(null);
+    setFileName(file.name);
+    try {
+      setPhase("decoding");
+      setStatus("Decoding audio on this device");
+      const t0 = performance.now();
+      let decoded = await SeparationClient.decode(file);
+      // Analysis and separation both want 44.1 kHz material; keep channels in step.
+      const decodeMs = performance.now() - t0;
+      audioRef.current = decoded;
+      setSampleRate(decoded.sampleRate);
+
+      let stemInput: AnalysisInput["stems"] | undefined;
+      let separateMs = 0;
+
+      if (separate) {
+        setPhase("separating");
+        const client = separationRef.current ?? new SeparationClient();
+        separationRef.current = client;
+        if (!client.isReady) {
+          await client.prepare(undefined, (p) =>
+            setStatus(
+              p.downloadTotal
+                ? `Downloading model ${(p.downloadLoaded! / 1e6).toFixed(0)} of ${(p.downloadTotal / 1e6).toFixed(0)} MB`
+                : p.stage
+            )
+          );
+        }
+        const t1 = performance.now();
+        const separated = await client.separate(decoded, ["drums", "bass", "other", "vocals"], (p) => {
+          const pct = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
+          setStatus(`Separating · ${p.stage} · ${pct}%`);
+        });
+        separateMs = performance.now() - t1;
+        const toStem = (s: { left: Float32Array; right: Float32Array }) => ({ left: s.left, right: s.right });
+        setStems({
+          vocals: toStem(separated.vocals),
+          drums: toStem(separated.drums),
+          bass: toStem(separated.bass),
+          other: toStem(separated.other),
+        });
+        stemInput = {
+          vocals: toStem(separated.vocals),
+          drums: toStem(separated.drums),
+          bass: toStem(separated.bass),
+          other: toStem(separated.other),
+        };
+      }
+
+      setPhase("analysing");
+      setStatus("Analysing tempo, key and chords");
+      const t2 = performance.now();
+      const analysisRequest = {
+        sampleRate: decoded.sampleRate,
+        left: decoded.left,
+        right: decoded.right,
+        stems: stemInput,
+      };
+      // Diagnostics hook for the automated browser tests: lets a test inspect exactly the
+      // audio the analyser received. Contains no user identifiers.
+      (window as unknown as { __analysisInput?: unknown }).__analysisInput = analysisRequest;
+      const result = await analysisRef.current!.run(analysisRequest, (stage) =>
+        setStatus(`Analysing · ${stage}`)
+      );
+      setTimings({ decode: decodeMs, separate: separateMs, analyse: performance.now() - t2 });
+      setAnalysis(result);
+      setChordIndex(0);
+      setStatus("");
+      setPhase("done");
+    } catch (err) {
+      setError(String((err as Error).message));
+      setPhase("error");
+      setStatus("");
+    }
+  }, []);
+
+  const chord = analysis?.chords[Math.min(chordIndex, analysis.chords.length - 1)] ?? null;
+  const busy = phase === "decoding" || phase === "separating" || phase === "analysing";
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-tight text-paper">Studio</h1>
+          <p className="mt-1 text-sm text-paper-muted">
+            Everything runs in this tab. Your audio is never uploaded.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-2xs text-paper-faint">
+          {caps && (
+            <>
+              <Chip ok={caps.webgpu} label={caps.webgpu ? "WebGPU" : "WASM"} />
+              <Chip ok={caps.threads} label={caps.threads ? `${navigator.hardwareConcurrency} threads` : "single thread"} />
+              {caps.storageQuotaMb && <Chip ok label={`${(caps.storageQuotaMb / 1000).toFixed(0)} GB storage`} />}
+            </>
+          )}
+        </div>
+      </header>
+
+      {/* ------------------------------------------------ import */}
+      <section className="panel mb-5 p-4">
+        {phase === "empty" || phase === "error" ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-ink-950/40 px-4 py-8 text-center transition hover:border-accent/50">
+              <span className="text-sm font-medium text-paper">Analyse a song</span>
+              <span className="text-2xs text-paper-faint">Audio or video · tempo, key, chords, piano</span>
+              <input
+                type="file"
+                accept="audio/*,video/*"
+                className="hidden"
+                onChange={(e) => e.target.files?.[0] && runPipeline(e.target.files[0], false)}
+              />
+            </label>
+            <label
+              className={`flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-ink-950/40 px-4 py-8 text-center transition ${
+                caps?.blockedReason ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:border-accent/50"
+              }`}
+            >
+              <span className="text-sm font-medium text-paper">Split into stems, then analyse</span>
+              <span className="text-2xs text-paper-faint">
+                HT-Demucs 6-stem · 143 MB model · downloads once
+              </span>
+              <input
+                type="file"
+                accept="audio/*,video/*"
+                className="hidden"
+                disabled={Boolean(caps?.blockedReason)}
+                onChange={(e) => e.target.files?.[0] && runPipeline(e.target.files[0], true)}
+              />
+            </label>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium text-paper">{fileName}</div>
+              <div className="mt-0.5 text-2xs text-paper-faint">
+                {analysis
+                  ? `${analysis.duration.toFixed(1)} s · decoded ${timings?.decode.toFixed(0)} ms`
+                  : status || "Working…"}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {busy && (
+                <span className="h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden />
+              )}
+              <label className="btn-ghost cursor-pointer text-2xs">
+                Change file
+                <input
+                  type="file"
+                  accept="audio/*,video/*"
+                  className="hidden"
+                  onChange={(e) => e.target.files?.[0] && runPipeline(e.target.files[0], Boolean(stems))}
+                />
+              </label>
+            </div>
+          </div>
+        )}
+        {busy && status && (
+          <p className="mt-3 text-xs text-accent-bright">{status}</p>
+        )}
+        {error && (
+          <p className="mt-3 rounded-md border border-red-900/50 bg-red-950/30 px-3 py-2 text-xs text-red-300">
+            {error}
+          </p>
+        )}
+        {caps?.blockedReason && (
+          <p className="mt-3 text-2xs text-paper-faint">{caps.blockedReason}</p>
+        )}
+      </section>
+
+      {/* ------------------------------------------------ analysis */}
+      {analysis && (
+        <section className="panel mb-5 p-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Stat label="Tempo" value={`${analysis.bpm}`} unit="BPM" />
+            <Stat label="Key" value={analysis.key.name} unit={analysis.key.camelot} />
+            <Stat label="Chords" value={`${analysis.chords.length}`} unit="segments" />
+            <Stat
+              label="Time"
+              value={`${(analysis.duration / 60).toFixed(1)}`}
+              unit={`min · analysed ${((timings?.analyse ?? 0) / 1000).toFixed(1)} s`}
+            />
+          </div>
+          <div className="mt-4">
+            <div className="label-engraved mb-2">Progression</div>
+            <div className="flex flex-wrap gap-1">
+              {analysis.chords.map((c, i) => (
+                <button
+                  key={`${c.start}-${i}`}
+                  type="button"
+                  onClick={() => setChordIndex(i)}
+                  className={`rounded border px-2 py-1 text-2xs tabular transition ${
+                    i === chordIndex
+                      ? "border-accent/60 bg-accent/10 text-accent-bright"
+                      : "border-line-soft text-paper-faint hover:text-paper-muted"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ------------------------------------------------ stems */}
+      {stems && analysis && (
+        <div className="mb-5">
+          <StemConsole stems={stems} sampleRate={sampleRate} />
+        </div>
+      )}
+
+      {/* ------------------------------------------------ instrument */}
+      <PianoStudio
+        chordNotes={chord?.midiNotes ?? []}
+        rootNote={chord ? 60 + (chord.rootPc % 12) : null}
+        chordLabel={chord?.label ?? null}
+        preferFlats={analysis?.key.root.includes("b") ?? false}
+      />
+    </main>
+  );
+}
+
+function Chip({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 ${
+        ok ? "border-line bg-ink-850 text-paper-muted" : "border-line-soft text-paper-faint"
+      }`}
+    >
+      <span
+        className="h-1.5 w-1.5 rounded-full"
+        style={{ background: ok ? "#d8a657" : "#3a404b" }}
+      />
+      {label}
+    </span>
+  );
+}
+
+function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
+  return (
+    <div>
+      <div className="label-engraved text-[10px]">{label}</div>
+      <div className="mt-0.5 flex items-baseline gap-1.5">
+        <span className="tabular text-lg font-semibold text-paper">{value}</span>
+        {unit && <span className="text-2xs text-paper-faint">{unit}</span>}
+      </div>
+    </div>
+  );
+}
+
+export default StudioWorkspace;

@@ -46,7 +46,11 @@ export interface AnalysisProgress {
   total: number;
 }
 
-const FMIN_HARMONIC = 65.41; // C2
+// Chroma floor. C2 (65 Hz) was too high for bass-register roots: a G2 chord's fundamental
+// sits at 98 Hz but its bass line often goes to G1 (49 Hz), and anything below the floor
+// is simply invisible to the pitch-class detector. C1 covers the whole bass range a
+// four-stem separation produces.
+const FMIN_HARMONIC = 32.7; // C1
 const FMIN_BASS = 32.7; // C1
 
 function sumInto(target: Float32Array, src: Float32Array) {
@@ -105,7 +109,7 @@ export function analyze(
   const tempo: TempoAnalysis = detectTempo(envelope);
 
   progress("Chroma", 3, 6);
-  const harmonicChroma = chromagram(harmonic22, CHROMA_SR, FMIN_HARMONIC, 5);
+  const harmonicChroma = chromagram(harmonic22, CHROMA_SR, FMIN_HARMONIC, 6);
   progress("Chroma (bass)", 4, 6);
   const bassSource = bass22.length ? bass22 : harmonic22;
   const bassMixed = new Float32Array(bassSource.length);

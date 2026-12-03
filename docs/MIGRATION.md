@@ -168,6 +168,22 @@ key, tempo across the musical range, chord segments and chroma accuracy. The gat
 remains is a like-for-like comparison against the Python engine on a real recording; the
 synthetic suite is green (BPM within 3, key exact, chords correct on textbook progressions).
 
+### Phase 1b — multi-stem playback ✅ done
+`useStemPlayer` runs every stem from one AudioContext clock with a single shared start time
+(sample-locked, not element-locked), position read from the audio clock rather than a timer.
+Per-stem gain/mute/solo, scrub, and offline mixdown to 16-bit WAV (`encodeWav`, header
+verified in tests including ±1 clamping and mono input).
+
+Measured in the browser through the real UI: 12 s file → 44 s separation with live
+piece-level progress → mixer with 4 channel strips → transport playing (`0:01/0:12`),
+**zero console errors**.
+
+**Bug found and fixed by the stem path:** with stems, tempo reported 60 BPM for a 120 BPM
+loop. Cause: the drums stem is dominated by eighths (25-frame spacing), which sat below the
+tempo search floor of 30 frames, so *every* vote was discarded and the estimator silently
+fell back to a bar-level guess. The search now starts at 260 BPM and folds explicitly.
+`tests/stemPath.test.ts` pins this with a captured real-Demucs fixture so it cannot regress.
+
 ### Phase 2 — workspace and projects
 - IndexedDB schema: `projects`, `assets` (audio blobs), `analysis`, `stems`, `settings`.
 - Project backup/import as a single `.soundbirdy` file (zip of the above).
