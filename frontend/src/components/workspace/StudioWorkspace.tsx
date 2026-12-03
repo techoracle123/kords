@@ -6,6 +6,17 @@ import type { AnalysisInput, AnalysisResult } from "@/lib/analysis";
 import { SeparationClient, detectCapabilities, type Capabilities } from "@/lib/separation/client";
 import { PianoStudio } from "@/components/instrument/PianoStudio";
 import { StemConsole } from "./StemConsole";
+import { buildMidiFile } from "@/lib/export/midi";
+import { createBackup, downloadBlob, readBackup, safeFilename } from "@/lib/export/backup";
+import {
+  deleteProject,
+  listProjects,
+  loadProject,
+  requestPersistence,
+  saveProject,
+  storageUsage,
+  type ProjectSummary,
+} from "@/lib/storage/projects";
 
 /**
  * StudioWorkspace — the whole product on one page, browser-only.
@@ -27,6 +38,10 @@ export function StudioWorkspace() {
   const [chordIndex, setChordIndex] = useState(0);
   const [fileName, setFileName] = useState("");
   const [timings, setTimings] = useState<{ decode: number; separate: number; analyse: number } | null>(null);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const analysisRef = useRef<AnalysisClient | null>(null);
   const separationRef = useRef<SeparationClient | null>(null);
@@ -35,6 +50,8 @@ export function StudioWorkspace() {
   useEffect(() => {
     analysisRef.current = new AnalysisClient();
     void detectCapabilities().then(setCaps);
+    void listProjects().then(setProjects).catch(() => setProjects([]));
+    void requestPersistence().then(setPersisted).catch(() => setPersisted(false));
     return () => {
       analysisRef.current?.dispose();
       separationRef.current?.dispose();
@@ -55,6 +72,7 @@ export function StudioWorkspace() {
       const decodeMs = performance.now() - t0;
       audioRef.current = decoded;
       setSampleRate(decoded.sampleRate);
+      setProjectId(null);
 
       let stemInput: AnalysisInput["stems"] | undefined;
       let separateMs = 0;
@@ -113,10 +131,121 @@ export function StudioWorkspace() {
       setChordIndex(0);
       setStatus("");
       setPhase("done");
+
+      // Persist locally so a reload does not lose the work. Failure here must not break
+      // the session: the UI keeps working and the notice explains what happened.
+      try {
+        const summary = await saveProject({
+          name: file.name.replace(/\.[^.]+$/, "") || "Untitled",
+          audio: { left: decoded.left, right: decoded.right, sampleRate: decoded.sampleRate },
+          analysis: {
+            bpm: result.bpm,
+            keyName: result.key.name,
+            chordCount: result.chords.length,
+            duration: result.duration,
+            result,
+          },
+          stems: stemInput ?? undefined,
+        });
+        setProjectId(summary.id);
+        setProjects(await listProjects());
+      } catch (err) {
+        setNotice(`Saved in this tab only — local storage failed: ${String((err as Error).message)}`);
+      }
     } catch (err) {
       setError(String((err as Error).message));
       setPhase("error");
       setStatus("");
+    }
+  }, []);
+
+  const openProject = useCallback(async (id: string) => {
+    setError(null);
+    setPhase("analysing");
+    setStatus("Opening project from this device");
+    try {
+      const stored = await loadProject(id);
+      if (!stored.audio) throw new Error("This project's audio is missing from storage.");
+      const audio = {
+        left: stored.audio.left,
+        right: stored.audio.right,
+        sampleRate: stored.audio.sampleRate,
+      };
+      audioRef.current = audio;
+      setSampleRate(audio.sampleRate);
+      setProjectId(id);
+      if (stored.analysis?.result) {
+        setAnalysis(stored.analysis.result as AnalysisResult);
+        setChordIndex(0);
+      }
+      setStems(stored.stems ?? null);
+      setPhase("done");
+      setStatus("");
+    } catch (err) {
+      setError(String((err as Error).message));
+      setPhase("error");
+      setStatus("");
+    }
+  }, []);
+
+  const removeProject = useCallback(async (id: string) => {
+    await deleteProject(id);
+    setProjects(await listProjects());
+    if (projectId === id) setProjectId(null);
+  }, [projectId]);
+
+  const exportMidi = useCallback(() => {
+    if (!analysis) return;
+    const blob = buildMidiFile({
+      bpm: analysis.bpm,
+      duration: analysis.duration,
+      chords: analysis.chords.map((c) => ({ start: c.start, end: c.end, notes: c.midiNotes })),
+    });
+    downloadBlob(blob, `${safeFilename(fileName.replace(/\.[^.]+$/, "") || "chords")}.mid`);
+  }, [analysis, fileName]);
+
+  const exportBackup = useCallback(async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const blob = createBackup({
+      name: fileName || "Untitled",
+      audio,
+      analysis,
+      stems,
+    });
+    downloadBlob(blob, `${safeFilename(fileName || "project")}.soundbirdy.json`);
+  }, [analysis, fileName, stems]);
+
+  const importBackup = useCallback(async (file: File) => {
+    setError(null);
+    try {
+      const restored = await readBackup(file);
+      audioRef.current = restored.audio;
+      setSampleRate(restored.audio.sampleRate);
+      setFileName(restored.name);
+      setStems(restored.stems);
+      if (restored.analysis) setAnalysis(restored.analysis);
+      setChordIndex(0);
+      const summary = await saveProject({
+        name: restored.name,
+        audio: restored.audio,
+        analysis: restored.analysis
+          ? {
+              bpm: restored.analysis.bpm,
+              keyName: restored.analysis.key.name,
+              chordCount: restored.analysis.chords.length,
+              duration: restored.analysis.duration,
+              result: restored.analysis,
+            }
+          : undefined,
+        stems: restored.stems ?? undefined,
+      });
+      setProjectId(summary.id);
+      setProjects(await listProjects());
+      setPhase("done");
+      setNotice(`Restored "${restored.name}"`);
+    } catch (err) {
+      setError(String((err as Error).message));
     }
   }, []);
 
@@ -211,6 +340,92 @@ export function StudioWorkspace() {
         )}
         {caps?.blockedReason && (
           <p className="mt-3 text-2xs text-paper-faint">{caps.blockedReason}</p>
+        )}
+        {notice && (
+          <p className="mt-3 rounded-md border border-line-soft bg-ink-950/60 px-3 py-2 text-2xs text-paper-muted">
+            {notice}
+          </p>
+        )}
+      </section>
+
+      {/* ------------------------------------------------ projects */}
+      <section className="panel mb-5 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="label-engraved">On this device</div>
+            <div className="mt-0.5 text-2xs text-paper-faint">
+              {projects.length === 0
+                ? "No saved projects yet"
+                : `${projects.length} project${projects.length === 1 ? "" : "s"} · ${(
+                    projects.reduce((n, p) => n + p.audioBytes, 0) / 1e6
+                  ).toFixed(0)} MB`}
+              {persisted === false && " · storage is best-effort, export a backup"}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="btn-ghost cursor-pointer text-2xs">
+              Import backup
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={exportBackup}
+              disabled={!audioRef.current}
+              className="btn-ghost text-2xs disabled:opacity-40"
+            >
+              Export backup
+            </button>
+            <button
+              type="button"
+              onClick={exportMidi}
+              disabled={!analysis}
+              className="btn-ghost text-2xs disabled:opacity-40"
+            >
+              Export MIDI
+            </button>
+          </div>
+        </div>
+        {projects.length > 0 && (
+          <ul className="divide-y divide-line-soft">
+            {projects.map((project) => (
+              <li key={project.id} className="flex items-center gap-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => openProject(project.id)}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <div
+                    className={`truncate text-sm ${
+                      project.id === projectId ? "text-accent-bright" : "text-paper"
+                    }`}
+                  >
+                    {project.name}
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] text-paper-faint tabular">
+                    <span>{(project.duration / 60).toFixed(1)} min</span>
+                    {project.bpm && <span>{project.bpm} BPM</span>}
+                    {project.keyName && <span>{project.keyName}</span>}
+                    {project.chordCount > 0 && <span>{project.chordCount} chords</span>}
+                    {project.hasStems && <span>stems</span>}
+                    <span>{(project.audioBytes / 1e6).toFixed(0)} MB</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeProject(project.id)}
+                  className="text-2xs text-paper-faint transition hover:text-red-300"
+                  aria-label={`Delete ${project.name}`}
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

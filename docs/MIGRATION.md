@@ -184,10 +184,17 @@ tempo search floor of 30 frames, so *every* vote was discarded and the estimator
 fell back to a bar-level guess. The search now starts at 260 BPM and folds explicitly.
 `tests/stemPath.test.ts` pins this with a captured real-Demucs fixture so it cannot regress.
 
-### Phase 2 — workspace and projects
-- IndexedDB schema: `projects`, `assets` (audio blobs), `analysis`, `stems`, `settings`.
-- Project backup/import as a single `.soundbirdy` file (zip of the above).
-- Quota detection via `navigator.storage.estimate()`, with honest numbers in the UI.
+### Phase 2 — workspace and projects ✅ done
+- IndexedDB (`soundbirdy`) with `projects`, `audio`, `analysis`, `stems` stores; audio kept
+  as typed arrays, so a stereo minute costs ~21 MB and the UI states it.
+- `navigator.storage.persist()` is requested on load; when the browser declines, the UI
+  says "storage is best-effort, export a backup" rather than pretending data is safe.
+- Backup is a single `.soundbirdy.json` with base64 audio (versioned, magic-checked, with
+  specific errors for wrong-file, corrupt-length and newer-version cases).
+- MIDI export of the chord chart as a real Format-0 SMF with a tempo event.
+
+**Verified round-trip in the browser:** analyse → save → **full page reload** → project
+listed from IndexedDB → reopen → 120 BPM / C major / 13 chords restored, no console errors.
 
 ### Phase 3 — the desktop-grade workspace UI
 - Replace the current `page.tsx` (1,207 lines) with the design system now committed:
@@ -201,12 +208,12 @@ fell back to a bar-level guess. The search now starts at 260 BPM and folds expli
 - Chord timeline drives the piano; left/right-hand voicing already implemented.
 - Practice controls: tempo, loop, count-in, per-stem focus.
 
-### Phase 5 — exports
-- **Legitimately exportable:** stems as WAV, analysis as JSON, piano performance as MIDI,
-  project backup.
-- **Not possible in a static browser app without extra work:** muxing to MP4 needs a muxer
-  (FFmpeg.wasm or a WASM muxer). Contract: export WAV/JSON first; video muxing only if the
-  fallback path is finished and tested.
+### Phase 5 — exports ✅ (WAV, MIDI, JSON; video muxing still open)
+- Stem mixdown to 16-bit stereo WAV from an `OfflineAudioContext`, respecting gain/mute/solo.
+- Chord chart to Format-0 MIDI with the measured tempo.
+- Project backup/restore JSON.
+- **Still open:** muxing a video file needs a muxer (FFmpeg.wasm or a WASM muxer). Not
+  attempted; do not claim it.
 
 ### Phase 6 — removal of the backend
 - Delete `backend/`, `src/app/api/`, the API proxy, `apiBase.ts`, and the api tests in one
