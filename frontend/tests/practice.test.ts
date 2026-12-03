@@ -10,6 +10,8 @@ import {
   snapToBar,
   barSeconds,
   regionFrames,
+  alignLyricsToBars,
+  lyricAt,
 } from "../src/lib/practice";
 import { wsola } from "../src/lib/audio/stretch";
 
@@ -232,5 +234,32 @@ describe("loop pass timing", () => {
     expect(frames / 44100).toBeCloseTo(2, 6);
     // At 75% the stretched material is longer, so the pass is longer.
     expect(frames / 0.75 / 44100).toBeCloseTo(2.6667, 3);
+  });
+});
+
+describe("lyrics alignment", () => {
+  it("puts one line per bar instead of stretching lines across the whole track", () => {
+    // 120 BPM, 4/4 → a 2 s bar. Four lines occupy the first 8 s of a 20 s track, which is
+    // what a singer means by "evenly": an intro of 4 bars must not shift every line.
+    const out = alignLyricsToBars(["one", "two", "three", "four"], 120, 4, 20);
+    expect(out.map((l) => l.start)).toEqual([0, 2, 4, 6]);
+    expect(out[0].end).toBe(2);
+  });
+
+  it("picks the line on screen, and -1 before the singing starts", () => {
+    const lines = [
+      { start: 2, end: 4 },
+      { start: 4, end: 6 },
+    ];
+    expect(lyricAt(lines, 0)).toBe(-1);
+    expect(lyricAt(lines, 1.99)).toBe(-1);
+    expect(lyricAt(lines, 2)).toBe(0);
+    expect(lyricAt(lines, 4)).toBe(1);
+    expect(lyricAt(lines, 999)).toBe(1);
+    expect(lyricAt([], 5)).toBe(-1);
+  });
+
+  it("drops blank lines and stops at the end of the track", () => {
+    expect(alignLyricsToBars(["  ", "a", "", "b"], 120, 4, 3).map((l) => l.text)).toEqual(["a", "b"]);
   });
 });

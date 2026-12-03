@@ -13,7 +13,7 @@
 import type { AnalysisResult } from "@/lib/analysis";
 import type { StoredAudio } from "@/lib/storage/projects";
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 export const BACKUP_MAGIC = "soundbirdy-project";
 
 export interface ProjectBackup {
@@ -29,6 +29,8 @@ export interface ProjectBackup {
   audio: { sampleRate: number; left: string; right: string };
   analysis: AnalysisResult | null;
   stems: Record<string, { left: string; right: string }> | null;
+  /** Added in v2; absent in v1 files, which still load. */
+  lyrics?: { lines: { start: number; end: number; text: string }[]; raw: string; source: string } | null;
 }
 
 function toBase64(data: Float32Array): string {
@@ -54,6 +56,7 @@ export function createBackup(input: {
   audio: StoredAudio;
   analysis: AnalysisResult | null;
   stems: Record<string, { left: Float32Array; right: Float32Array }> | null;
+  lyrics?: { lines: { start: number; end: number; text: string }[]; raw: string; source: string } | null;
 }): Blob {
   const backup: ProjectBackup = {
     magic: BACKUP_MAGIC,
@@ -88,6 +91,8 @@ export interface RestoredProject {
   audio: StoredAudio;
   analysis: AnalysisResult | null;
   stems: Record<string, { left: Float32Array; right: Float32Array }> | null;
+  /** Null for v1 backups, which predate lyrics. */
+  lyrics: { lines: { start: number; end: number; text: string }[]; raw: string; source: string } | null;
 }
 
 /** Parse and validate a backup. Throws a specific message rather than failing obscurely. */
@@ -128,6 +133,8 @@ export async function readBackup(file: File | Blob): Promise<RestoredProject> {
     audio: { left, right, sampleRate: parsed.audio.sampleRate },
     analysis: parsed.analysis ?? null,
     stems,
+    // v1 files have no lyrics; that is a valid state, not an error.
+    lyrics: parsed.lyrics ?? null,
   };
 }
 

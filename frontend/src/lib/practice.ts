@@ -172,3 +172,53 @@ export function regionFrames(region: LoopRegion, sampleRate: number): { from: nu
     to: Math.max(0, Math.ceil(region.end * sampleRate)),
   };
 }
+
+/**
+ * Spread plain-text lyrics across sung material, one line per bar.
+ *
+ * An earlier version divided the track duration by the line count, which drifts badly:
+ * a short instrumental intro pushes every line late and the error grows to the end. Bars
+ * are the unit a singer actually counts, so lines snap to them.
+ */
+export function alignLyricsToBars(
+  lines: string[],
+  bpm: number,
+  beatsPerBar: number,
+  totalDuration: number
+): { start: number; end: number; text: string }[] {
+  const clean = lines.map((l) => l.trim()).filter(Boolean);
+  if (clean.length === 0) return [];
+  if (!(bpm > 0) || !(totalDuration > 0)) {
+    return clean.map((text, i) => ({ start: i, end: i + 1, text }));
+  }
+  const bar = (60 / bpm) * beatsPerBar;
+  const out: { start: number; end: number; text: string }[] = [];
+  for (let i = 0; i < clean.length; i++) {
+    const start = i * bar;
+    if (start >= totalDuration) break;
+    out.push({
+      start: Number(start.toFixed(2)),
+      end: Number(Math.min(totalDuration, start + bar).toFixed(2)),
+      text: clean[i],
+    });
+  }
+  return out;
+}
+
+/** Index of the lyric line that should be on screen at `time`; -1 before the first. */
+export function lyricAt(lines: { start: number; end: number }[], time: number): number {
+  if (lines.length === 0) return -1;
+  if (time < lines[0].start) return -1;
+  const last = lines.length - 1;
+  if (time >= lines[last].end) return last;
+  let lo = 0;
+  let hi = last;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const l = lines[mid];
+    if (time < l.start) hi = mid - 1;
+    else if (time >= l.end) lo = mid + 1;
+    else return mid;
+  }
+  return Math.min(last, Math.max(0, lo));
+}

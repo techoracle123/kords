@@ -26,6 +26,8 @@ export interface StemConsoleProps {
   onChordChange?: (index: number) => void;
   /** Show the fader bank. False when only the untouched mix is loaded (no separation). */
   mixer?: boolean;
+  /** Reported on every transport tick with the current position in buffer seconds. */
+  onPosition?: (seconds: number) => void;
   /** Loop requested from outside (e.g. a click on the chord strip); bumped to re-apply. */
   loopRequest?: { index: number; nonce: number } | null;
 }
@@ -47,6 +49,7 @@ export function StemConsole({
   mixer = true,
   bpm = 120,
   onChordChange,
+  onPosition,
   loopRequest = null,
 }: StemConsoleProps) {
   const player = useStemPlayer();
@@ -161,6 +164,13 @@ export function StemConsole({
   React.useEffect(() => {
     practice.setVolume(player.volume);
   }, [player.volume, practice]);
+
+  // The panel is the only thing that knows the playhead; report it so lyrics can follow.
+  // While practising, the practice position is authoritative — it is the audible one.
+  React.useEffect(() => {
+    if (!onPosition) return;
+    onPosition(practice.state.playing ? practice.state.position : position);
+  }, [onPosition, practice.state.playing, practice.state.position, position]);
 
   const startPractice = async () => {
     player.pause();

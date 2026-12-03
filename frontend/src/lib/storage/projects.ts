@@ -15,7 +15,7 @@
  */
 
 const DB_NAME = "soundbirdy";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export interface ProjectSummary {
   id: string;
@@ -53,6 +53,10 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains("stems")) {
         db.createObjectStore("stems", { keyPath: "projectId" });
+      }
+      // v2: lyrics. Users' existing projects are untouched; the store is created empty.
+      if (!db.objectStoreNames.contains("lyrics")) {
+        db.createObjectStore("lyrics", { keyPath: "projectId" });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -94,6 +98,8 @@ export async function saveProject(input: {
     result: unknown;
   };
   stems?: Record<string, { left: Float32Array; right: Float32Array }>;
+  /** Timed lyric lines, plus the raw text so they can be edited again. */
+  lyrics?: { lines: { start: number; end: number; text: string }[]; raw: string; source: string };
 }): Promise<ProjectSummary> {
   const db = await openDb();
   const id = input.id ?? crypto.randomUUID();
@@ -101,6 +107,11 @@ export async function saveProject(input: {
   const duration = input.audio.left.length / input.audio.sampleRate;
 
   let audioBytes = (input.audio.left.byteLength + input.audio.right.byteLength);
+  if (input.lyrics) {
+    await tx(db, ["lyrics"], "readwrite", (t) =>
+      t.objectStore("lyrics").put({ projectId: id, lyrics: input.lyrics })
+    );
+  }
   if (input.stems) {
     for (const stem of Object.values(input.stems)) {
       audioBytes += stem.left.byteLength + stem.right.byteLength;
@@ -163,13 +174,16 @@ export async function loadProject(id: string) {
   const stems = await tx<any>(db, ["stems"], "readonly", (t) =>
     t.objectStore("stems").get(id)
   );
+  const lyrics = await tx<any>(db, ["lyrics"], "readonly", (t) =>
+    t.objectStore("lyrics").get(id)
+  );
   db.close();
-  return { audio, analysis, stems: stems?.stems };
+  return { audio, analysis, stems: stems?.stems, lyrics: lyrics?.lyrics };
 }
 
 export async function deleteProject(id: string): Promise<void> {
   const db = await openDb();
-  for (const store of ["projects", "audio", "analysis", "stems"]) {
+  for (const store of ["projects", "audio", "analysis", "stems", "lyrics"]) {
     await tx(db, [store], "readwrite", (t) => t.objectStore(store).delete(id));
   }
   db.close();
@@ -222,4 +236,16 @@ export async function requestPersistence(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Save only the lyrics for an existing project; leaves audio and analysis untouched. */
+export async function saveLyrics(
+  projectId: string,
+  lyrics: { lines: { start: number; end: number; text: string }[]; raw: string; source: string }
+): Promise<void> {
+  const db = await openDb();
+  await tx(db, ["lyrics"], "readwrite", (t) =>
+    t.objectStore("lyrics").put({ projectId, lyrics })
+  );
+  db.close();
 }

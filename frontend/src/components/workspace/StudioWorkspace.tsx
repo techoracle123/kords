@@ -6,6 +6,7 @@ import type { AnalysisInput, AnalysisResult } from "@/lib/analysis";
 import { SeparationClient, detectCapabilities, type Capabilities } from "@/lib/separation/client";
 import { PianoStudio } from "@/components/instrument/PianoStudio";
 import { StemConsole } from "./StemConsole";
+import { LyricsPanel, type LyricLine } from "./LyricsPanel";
 import { buildMidiFile } from "@/lib/export/midi";
 import { createBackup, downloadBlob, readBackup, safeFilename } from "@/lib/export/backup";
 import {
@@ -13,6 +14,7 @@ import {
   listProjects,
   loadProject,
   requestPersistence,
+  saveLyrics,
   saveProject,
   storageUsage,
   type ProjectSummary,
@@ -46,6 +48,10 @@ export function StudioWorkspace() {
   const [notice, setNotice] = useState<string | null>(null);
   /** Chord clicked in the studio, forwarded to practice mode in the stem console. */
   const [loopRequest, setLoopRequest] = useState<{ index: number; nonce: number } | null>(null);
+  const [lyrics, setLyrics] = useState<LyricLine[]>([]);
+  const [lyricsRaw, setLyricsRaw] = useState("");
+  const [lyricsSource, setLyricsSource] = useState<"none" | "lrc" | "text">("none");
+  const [playhead, setPlayhead] = useState(0);
 
   const analysisRef = useRef<AnalysisClient | null>(null);
   const separationRef = useRef<SeparationClient | null>(null);
@@ -152,6 +158,7 @@ export function StudioWorkspace() {
             result,
           },
           stems: stemInput ?? undefined,
+          lyrics: lyrics.length ? { lines: lyrics, raw: lyricsRaw, source: lyricsSource } : undefined,
         });
         setProjectId(summary.id);
         setProjects(await listProjects());
@@ -186,6 +193,15 @@ export function StudioWorkspace() {
         setChordIndex(0);
       }
       setStems(stored.stems ?? null);
+      if (stored.lyrics) {
+        setLyrics(stored.lyrics.lines ?? []);
+        setLyricsRaw(stored.lyrics.raw ?? "");
+        setLyricsSource((stored.lyrics.source as "none" | "lrc" | "text") ?? "none");
+      } else {
+        setLyrics([]);
+        setLyricsRaw("");
+        setLyricsSource("none");
+      }
       setPhase("done");
       setStatus("");
     } catch (err) {
@@ -219,6 +235,7 @@ export function StudioWorkspace() {
       audio,
       analysis,
       stems,
+      lyrics: lyrics.length ? { lines: lyrics, raw: lyricsRaw, source: lyricsSource } : null,
     });
     downloadBlob(blob, `${safeFilename(fileName || "project")}.soundbirdy.json`);
   }, [analysis, fileName, stems]);
@@ -232,6 +249,9 @@ export function StudioWorkspace() {
       setSampleRate(restored.audio.sampleRate);
       setFileName(restored.name);
       setStems(restored.stems);
+      setLyrics(restored.lyrics?.lines ?? []);
+      setLyricsRaw(restored.lyrics?.raw ?? "");
+      setLyricsSource((restored.lyrics?.source as "none" | "lrc" | "text") ?? "none");
       if (restored.analysis) setAnalysis(restored.analysis);
       setChordIndex(0);
       const summary = await saveProject({
@@ -485,7 +505,37 @@ export function StudioWorkspace() {
             bpm={analysis.bpm}
             chords={analysis.chords.map((c) => ({ start: c.start, end: c.end, label: c.label }))}
             onChordChange={setChordIndex}
+            onPosition={setPlayhead}
             loopRequest={loopRequest}
+          />
+        </div>
+      )}
+
+      {/* ------------------------------------------------ lyrics */}
+      {analysis && (
+        <div className="mb-5">
+          <LyricsPanel
+            bpm={analysis.bpm}
+            beatsPerBar={4}
+            duration={analysis.duration}
+            position={stems || mix ? playhead : null}
+            loop={null}
+            lyrics={lyrics}
+            raw={lyricsRaw}
+            source={lyricsSource}
+            onChange={(next) => {
+              setLyrics(next.lines);
+              setLyricsRaw(next.raw);
+              setLyricsSource(next.source);
+              // Persist immediately: losing words someone just typed is unacceptable.
+              if (projectId && next.lines.length) {
+                void saveLyrics(projectId, {
+                  lines: next.lines,
+                  raw: next.raw,
+                  source: next.source,
+                }).catch(() => setNotice("Lyrics are in this tab only — local storage failed."));
+              }
+            }}
           />
         </div>
       )}

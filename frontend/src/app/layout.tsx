@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Soundbirdy — Free Open-Source Music Analysis, Stems & Chords",
   description:
-    "Account-free, database-free music workstation: AI/DSP 4-stem separation, real-time chord detection, key & BPM analysis, synchronized lyrics, virtual piano, and local IndexedDB workspace.",
+    "Account-free, database-free music workstation that runs entirely in the browser: on-device 4-stem separation, chord detection, key and BPM analysis, a sampled grand piano with practice loops, and a local IndexedDB workspace. Your audio is never uploaded.",
 };
 
 export default function RootLayout({
